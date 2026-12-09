@@ -5,26 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Histórico Proyectos - Dashboard Ejecutivo</title>
 <style>
-    /* =========================================
-       1. ESTILOS BASE Y CABECERA
-       ========================================= */
     body { margin:0; font-family:Calibri, Arial, sans-serif; background:#eef2f5; color:#333; }
     .bar { background:#002244; color:#fff; padding:15px 25px; display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #17a2b8; }
     .btn { background:#17a2b8; color:#fff; border:none; padding:10px 15px; cursor:pointer; border-radius:4px; font-weight:bold; transition:0.3s; }
-    .btn:hover { opacity:0.8; transform:translateY(-1px); }
+    .btn:hover { opacity:0.8; }
     .container { max-width:1200px; margin:20px auto; padding:20px; }
     
-    /* =========================================
-       2. TARJETAS Y FORMULARIOS
-       ========================================= */
     .card-upload { background:#fff; padding:25px; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.05); border-top:4px solid #002060; margin-bottom: 25px; position: relative; }
     .grid-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; margin-bottom: 15px; }
     label { font-weight:bold; color:#002060; display:block; margin-bottom:5px; font-size:13px; }
     input, select { width:100%; box-sizing:border-box; padding:10px; border:1px solid #ccc; border-radius:4px; font-family:inherit; }
     
-    /* =========================================
-       3. TABLA Y DASHBOARD EJECUTIVO
-       ========================================= */
     table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.05); font-size: 13px; }
     th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
     th { background: #002060; color: #fff; }
@@ -35,9 +26,6 @@
     .dash-num { font-size: 30px; font-weight: bold; color: #002060; margin: 10px 0 0 0; }
     .dash-title { font-size: 13px; color: #777; text-transform: uppercase; font-weight: bold; margin: 0; }
 
-    /* =========================================
-       4. VISUALIZADOR DE PDF INTEGRADO
-       ========================================= */
     #visor-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; }
     .visor-content { background: #fff; width: 90%; max-width: 1000px; height: 90%; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
     .visor-header { background: #002060; color: #fff; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
@@ -79,275 +67,160 @@
         
         <div class="grid-form" id="contenedor-campos">
             <!-- Campos Fijos Básicos -->
-            <div>
-                <label>Nombre del Proyecto</label>
-                <input type="text" id="hist-nombre" placeholder="Ej. Construcción Vía Principal">
-            </div>
+            <div><label>Nombre del Proyecto</label><input type="text" id="hist-nombre" placeholder="Ej. Vía Principal"></div>
             <div>
                 <label>Eje que emite el Concepto</label>
-                <select id="hist-eje">
-                    <option value="Técnico">Técnico</option>
-                    <option value="Jurídico">Jurídico</option>
-                    <option value="Financiero">Financiero</option>
-                    <option value="Integrado">Integrado (Múltiple)</option>
-                </select>
+                <select id="hist-eje"><option value="Técnico">Técnico</option><option value="Jurídico">Jurídico</option><option value="Financiero">Financiero</option><option value="Integrado">Integrado</option></select>
             </div>
             <div>
                 <label>Línea ETAD / Sector</label>
                 <input type="text" id="hist-etad" list="list-etad" placeholder="Escriba o seleccione...">
-                <datalist id="list-etad">
-                    <option value="ETAD 1 - Infraestructura Física">
-                    <option value="ETAD 2 - Social">
-                    <option value="ETAD 3 - Medio Ambiente">
-                </datalist>
+                <datalist id="list-etad"><option value="ETAD 1 - Infraestructura"><option value="ETAD 2 - Social"></datalist>
             </div>
-            <div>
-                <label>Año de Radicación</label>
-                <input type="number" id="hist-ano" value="2024">
-            </div>
-            <div>
-                <label>Adjuntar Archivo (PDF, Excel, Word)</label>
-                <input type="file" id="hist-archivo">
-            </div>
+            <div><label>Año de Radicación</label><input type="number" id="hist-ano" value="2026"></div>
+            <div><label>Adjuntar Archivo (PDF, Word)</label><input type="file" id="hist-archivo"></div>
         </div>
 
         <button class="btn" style="background:#28a745; width:100%; padding:15px; font-size:14px;" onclick="guardarHistorico()">💾 Guardar y Archivar Documento</button>
     </div>
 
-    <!-- BASE DE DATOS DOCUMENTAL (TABLA DINÁMICA) -->
+    <!-- BASE DE DATOS DOCUMENTAL -->
     <h3 style="color:#002060; margin-bottom:10px;">Base de Datos Documental</h3>
     <div style="overflow-x: auto;">
         <table id="tabla-historico">
             <thead>
                 <tr id="cabecera-tabla">
-                    <th>Año</th>
-                    <th>Proyecto</th>
-                    <th>Eje (Concepto)</th>
-                    <!-- Los campos dinámicos se inyectan aquí -->
-                    <th>Archivo Adjunto</th>
-                    <th>Acción</th>
+                    <th>Año</th><th>Proyecto</th><th>Eje (Concepto)</th><th>Archivo Adjunto</th><th>Acción</th>
                 </tr>
             </thead>
-            <tbody id="cuerpo-historico">
-                <!-- Se llena con JS -->
-            </tbody>
+            <tbody id="cuerpo-historico"></tbody>
         </table>
     </div>
 </div>
-<script>
-    /* =======================================================
-       1. VARIABLES GLOBALES Y CAMPOS DINÁMICOS
-       ======================================================= */
-    // Array que guardará los ID de los nuevos campos que el administrador cree
-    let camposDinamicos = JSON.parse(localStorage.getItem('campos_hist_gip') || '[]');
 
+<script>
+    // Seguridad Básica
     window.onload = function() {
+        const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+        if (!sesion) { window.location.href = "index.html"; return; }
         renderizarCamposDinamicos();
         cargarHistorico();
     };
 
-    function crearNuevoCampo() {
-        const nombreCampo = prompt("⚙️ Escriba el nombre del nuevo campo (Ej. 'Código Contrato', 'Valor Inversión'):");
-        if (!nombreCampo) return;
+    let camposDinamicos = JSON.parse(localStorage.getItem('campos_hist_gip') || '[]');
 
+    function crearNuevoCampo() {
+        const nom = prompt("⚙️ Nombre del nuevo campo (Ej. 'Código Contrato'):");
+        if (!nom) return;
         const idCampo = 'hist-dinamico-' + Date.now();
-        camposDinamicos.push({ id: idCampo, nombre: nombreCampo });
+        camposDinamicos.push({ id: idCampo, nombre: nom });
         localStorage.setItem('campos_hist_gip', JSON.stringify(camposDinamicos));
-        
-        renderizarCamposDinamicos();
-        cargarHistorico(); // Actualiza la tabla para mostrar la nueva columna
-        alert(`✅ Nuevo campo "${nombreCampo}" creado exitosamente.`);
+        renderizarCamposDinamicos(); cargarHistorico(); 
     }
 
     function renderizarCamposDinamicos() {
-        const contenedor = document.getElementById('contenedor-campos');
-        // Limpiamos los campos dinámicos previos (manteniendo los fijos)
+        const cont = document.getElementById('contenedor-campos');
         document.querySelectorAll('.campo-creado').forEach(el => el.remove());
 
-        // Inyectamos los campos creados
-        camposDinamicos.forEach(campo => {
+        camposDinamicos.forEach(c => {
             const div = document.createElement('div');
             div.className = 'campo-creado';
-            div.innerHTML = `
-                <label style="color:#008080;">${campo.nombre} <button style="background:none; border:none; cursor:pointer; color:red; font-size:10px; float:right;" onclick="eliminarCampo('${campo.id}')">❌</button></label>
-                <input type="text" id="${campo.id}" placeholder="Escriba aquí...">
-            `;
-            // Insertamos antes del input de archivo para que el botón "Adjuntar" siempre quede al final
-            contenedor.insertBefore(div, contenedor.lastElementChild);
+            div.innerHTML = `<label style="color:#008080;">${c.nombre} <button style="background:none; border:none; cursor:pointer; color:red; font-size:10px; float:right;" onclick="eliminarCampo('${c.id}')">❌</button></label><input type="text" id="${c.id}" placeholder="Escriba...">`;
+            cont.insertBefore(div, cont.lastElementChild);
         });
 
-        // Actualizamos la cabecera de la tabla
-        const cabecera = document.getElementById('cabecera-tabla');
-        cabecera.innerHTML = `<th>Año</th><th>Proyecto</th><th>Eje (Concepto)</th>`;
-        
-        camposDinamicos.forEach(campo => {
-            cabecera.innerHTML += `<th style="background:#004b87;">${campo.nombre}</th>`;
-        });
-        
-        cabecera.innerHTML += `<th>Archivo Adjunto</th><th>Acción</th>`;
+        const cab = document.getElementById('cabecera-tabla');
+        cab.innerHTML = `<th>Año</th><th>Proyecto</th><th>Eje (Concepto)</th>`;
+        camposDinamicos.forEach(c => { cab.innerHTML += `<th style="background:#004b87;">${c.nombre}</th>`; });
+        cab.innerHTML += `<th>Archivo Adjunto</th><th>Acción</th>`;
     }
 
-    function eliminarCampo(idCampo) {
-        if (confirm("⚠️ ¿Eliminar este campo? Esto afectará la visualización de la tabla.")) {
-            camposDinamicos = camposDinamicos.filter(c => c.id !== idCampo);
+    function eliminarCampo(id) {
+        if (confirm("⚠️ ¿Eliminar este campo?")) {
+            camposDinamicos = camposDinamicos.filter(c => c.id !== id);
             localStorage.setItem('campos_hist_gip', JSON.stringify(camposDinamicos));
-            renderizarCamposDinamicos();
-            cargarHistorico();
+            renderizarCamposDinamicos(); cargarHistorico();
         }
     }
 
-    /* =======================================================
-       2. GUARDADO DEL DOCUMENTO (BASE64) Y METADATOS
-       ======================================================= */
     function guardarHistorico() {
-        const nombre = document.getElementById('hist-nombre').value;
-        const eje = document.getElementById('hist-eje').value;
-        const etad = document.getElementById('hist-etad').value;
-        const ano = document.getElementById('hist-ano').value;
-        const archivoInput = document.getElementById('hist-archivo');
+        const n = document.getElementById('hist-nombre').value;
+        const e = document.getElementById('hist-eje').value;
+        const et = document.getElementById('hist-etad').value;
+        const a = document.getElementById('hist-ano').value;
+        const f = document.getElementById('hist-archivo');
 
-        if (!nombre || archivoInput.files.length === 0) {
-            alert("⚠️ Complete al menos el Nombre del Proyecto y adjunte un Archivo.");
-            return;
-        }
+        if (!n || f.files.length === 0) return alert("⚠️ Nombre del Proyecto y Archivo son obligatorios.");
 
-        // Recolectar datos dinámicos
-        let datosDinamicos = {};
-        camposDinamicos.forEach(c => {
-            datosDinamicos[c.id] = document.getElementById(c.id).value || "-";
-        });
+        let dyn = {};
+        camposDinamicos.forEach(c => { dyn[c.id] = document.getElementById(c.id).value || "-"; });
 
-        const archivo = archivoInput.files[0];
         const reader = new FileReader();
-
-        reader.onload = function(e) {
-            const dataBase64 = e.target.result;
-            const tipoMime = archivo.type; // Guardamos el tipo (PDF, Excel, Word) para saber cómo abrirlo
-
-            const nuevoDoc = {
-                id: Date.now(),
-                ano: ano,
-                nombre: nombre,
-                eje: eje,
-                etad: etad,
-                datosDinamicos: datosDinamicos,
-                nombreArchivo: archivo.name,
-                tipoArchivo: tipoMime,
-                archivo: dataBase64 
+        reader.onload = function(ev) {
+            const doc = {
+                id: Date.now(), ano: a, nombre: n, eje: e, etad: et, datosDinamicos: dyn,
+                nombreArchivo: f.files[0].name, tipoArchivo: f.files[0].type, archivo: ev.target.result 
             };
-
             let bd = JSON.parse(localStorage.getItem('historico_gip') || '[]');
-            bd.push(nuevoDoc);
-            localStorage.setItem('historico_gip', JSON.stringify(bd));
-            
-            alert("✅ Proyecto y Concepto archivados correctamente.");
-            
-            // Limpiar inputs
-            document.getElementById('hist-nombre').value = '';
-            document.getElementById('hist-etad').value = '';
-            archivoInput.value = '';
+            bd.push(doc); localStorage.setItem('historico_gip', JSON.stringify(bd));
+            alert("✅ Archivo clasificado correctamente.");
+            document.getElementById('hist-nombre').value = ''; f.value = '';
             camposDinamicos.forEach(c => document.getElementById(c.id).value = '');
-            
             cargarHistorico();
         };
-
-        reader.readAsDataURL(archivo);
+        reader.readAsDataURL(f.files[0]);
     }
 
-    /* =======================================================
-       3. CARGAR TABLA Y ACTUALIZAR DASHBOARD EJECUTIVO
-       ======================================================= */
     function cargarHistorico() {
         const bd = JSON.parse(localStorage.getItem('historico_gip') || '[]');
-        const tbody = document.getElementById('cuerpo-historico');
-        tbody.innerHTML = '';
+        const tb = document.getElementById('cuerpo-historico'); tb.innerHTML = '';
 
-        // Actualizar Dashboard
         document.getElementById('metric-total').innerText = bd.length;
         document.getElementById('metric-tec').innerText = bd.filter(d => d.eje === 'Técnico').length;
         document.getElementById('metric-jur').innerText = bd.filter(d => d.eje === 'Jurídico').length;
         document.getElementById('metric-fin').innerText = bd.filter(d => d.eje === 'Financiero').length;
 
-        if (bd.length === 0) {
-            const colSpan = 5 + camposDinamicos.length;
-            tbody.innerHTML = `<tr><td colspan="${colSpan}" class="text-center" style="color:#777;">No hay documentos archivados aún.</td></tr>`;
-            return;
-        }
+        if (bd.length === 0) { tb.innerHTML = `<tr><td colspan="10" class="text-center">No hay documentos.</td></tr>`; return; }
 
-        // Ordenar por año más reciente
-        bd.sort((a, b) => b.ano - a.ano);
-
-        bd.forEach(doc => {
-            // Construir columnas dinámicas para la fila
-            let celdasDinamicas = '';
-            camposDinamicos.forEach(c => {
-                celdasDinamicas += `<td>${doc.datosDinamicos[c.id] || "-"}</td>`;
-            });
-
-            // Color del Eje para fácil lectura
-            let colorEje = '#6c757d';
-            if(doc.eje === 'Técnico') colorEje = '#17a2b8';
-            if(doc.eje === 'Jurídico') colorEje = '#dc3545';
-            if(doc.eje === 'Financiero') colorEje = '#28a745';
-
-            tbody.innerHTML += `
-                <tr>
-                    <td><b>${doc.ano}</b><br><span style="font-size:10px; color:#888;">${doc.etad}</span></td>
-                    <td style="font-weight:bold; color:#002060;">${doc.nombre}</td>
-                    <td><span style="background:${colorEje}; color:#fff; padding:3px 8px; border-radius:12px; font-weight:bold; font-size:11px;">${doc.eje}</span></td>
-                    
-                    ${celdasDinamicas}
-                    
-                    <td><span style="font-size:11px;">📄 ${doc.nombreArchivo}</span></td>
-                    <td style="min-width: 150px;">
-                        <button class="btn" style="font-size:11px; padding:5px; background:#008080;" onclick="abrirVisor('${doc.id}')">👁️ Ver</button>
-                        <a href="${doc.archivo}" download="${doc.nombreArchivo}" class="btn" style="text-decoration:none; font-size:11px; padding:5px; background:#002060;">⬇️ Bajar</a>
-                        <button class="btn" style="background:#dc3545; padding:5px; font-size:11px;" onclick="eliminarHistorico(${doc.id})">❌</button>
-                    </td>
-                </tr>
-            `;
+        bd.sort((a, b) => b.ano - a.ano).forEach(d => {
+            let colDyn = ''; camposDinamicos.forEach(c => { colDyn += `<td>${d.datosDinamicos[c.id] || "-"}</td>`; });
+            let cE = '#6c757d'; if(d.eje === 'Técnico') cE = '#17a2b8'; if(d.eje === 'Jurídico') cE = '#dc3545'; if(d.eje === 'Financiero') cE = '#28a745';
+            
+            tb.innerHTML += `<tr>
+                <td><b>${d.ano}</b><br><span style="font-size:10px; color:#888;">${d.etad}</span></td>
+                <td style="font-weight:bold; color:#002060;">${d.nombre}</td>
+                <td><span style="background:${cE}; color:#fff; padding:3px 8px; border-radius:12px; font-weight:bold; font-size:11px;">${d.eje}</span></td>
+                ${colDyn}
+                <td><span style="font-size:11px;">📄 ${d.nombreArchivo}</span></td>
+                <td style="min-width: 150px;">
+                    <button class="btn" style="font-size:11px; padding:5px; background:#008080;" onclick="abrirVisor('${d.id}')">👁️ Ver</button>
+                    <a href="${d.archivo}" download="${d.nombreArchivo}" class="btn" style="text-decoration:none; font-size:11px; padding:5px; background:#002060;">⬇️ Bajar</a>
+                    <button class="btn" style="background:#dc3545; padding:5px; font-size:11px;" onclick="eliminar(${d.id})">❌</button>
+                </td>
+            </tr>`;
         });
     }
 
-    function eliminarHistorico(id) {
-        if (confirm("⚠️ ATENCIÓN: ¿Desea eliminar permanentemente este documento del archivo histórico?")) {
-            let bd = JSON.parse(localStorage.getItem('historico_gip') || '[]');
-            bd = bd.filter(doc => doc.id !== id);
-            localStorage.setItem('historico_gip', JSON.stringify(bd));
+    function eliminar(id) {
+        if (confirm("⚠️ ¿Eliminar archivo histórico?")) {
+            let bd = JSON.parse(localStorage.getItem('historico_gip'));
+            localStorage.setItem('historico_gip', JSON.stringify(bd.filter(d => d.id !== id)));
             cargarHistorico();
         }
     }
 
-    /* =======================================================
-       4. VISUALIZADOR DE PDF INTEGRADO
-       ======================================================= */
     function abrirVisor(id) {
-        const bd = JSON.parse(localStorage.getItem('historico_gip') || '[]');
-        const doc = bd.find(d => d.id == id);
-        
-        if (!doc) return;
-
-        // Si es PDF, se puede visualizar en el iframe
+        const doc = JSON.parse(localStorage.getItem('historico_gip')).find(d => d.id == id);
         if (doc.tipoArchivo === 'application/pdf') {
-            document.getElementById('visor-titulo').innerText = `Visualizando: ${doc.nombreArchivo}`;
+            document.getElementById('visor-titulo').innerText = doc.nombreArchivo;
             document.getElementById('visor-iframe').src = doc.archivo;
             document.getElementById('visor-modal').style.display = 'flex';
         } else {
-            // Si es Word o Excel, forzamos la descarga porque los navegadores no los pueden renderizar nativamente en iframe
-            alert("ℹ️ Por el formato del archivo (Word/Excel), se descargará automáticamente para que lo visualice en su equipo.");
-            const a = document.createElement('a');
-            a.href = doc.archivo;
-            a.download = doc.nombreArchivo;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            alert("ℹ️ Por el formato (Word/Excel), se descargará automáticamente.");
+            const a = document.createElement('a'); a.href = doc.archivo; a.download = doc.nombreArchivo; document.body.appendChild(a); a.click(); document.body.removeChild(a);
         }
     }
-
-    function cerrarVisor() {
-        document.getElementById('visor-modal').style.display = 'none';
-        document.getElementById('visor-iframe').src = ""; // Limpiar memoria del iframe
-    }
+    function cerrarVisor() { document.getElementById('visor-modal').style.display = 'none'; document.getElementById('visor-iframe').src = ""; }
 </script>
 </body>
 </html>
