@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Constructor Excel</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<style>
+body { margin:0; font-family:Arial, sans-serif; background:#eef2f5; }
+.bar { background:#002244; color:#fff; padding:15px; display:flex; justify-content:space-between; align-items:center; }
+.btn { background:#17a2b8; color:#fff; border:none; padding:10px; cursor:pointer; border-radius:4px; font-weight:bold; }
+.tools { background:#fff; padding:15px; margin:15px; box-shadow:0 2px 5px rgba(0,0,0,0.1); display:flex; gap:10px; flex-wrap:wrap; }
+.excel-table { width:100%; border-collapse:collapse; background:#fff; font-size:12px; }
+.excel-table td, .excel-table th { border:1px solid #ccc; padding:8px; cursor:pointer; }
+.th-sub { background:#D9E1F2; font-weight:bold; }
+</style>
+</head>
+<body>
+<div class="bar">
+    <h2 style="margin:0">🛠️ Constructor Visual Excel</h2>
+    <button class="btn" style="background:#dc3545" onclick="window.location.href='cabina.html'">Volver a Cabina</button>
+</div>
+<div class="tools">
+    <input type="file" id="inFile" accept=".xlsx" class="btn" style="background:#fff; color:#000; border:1px solid #ccc;">
+    <button class="btn" onclick="addEncabezado()">🖼️ Añadir Encabezado</button>
+    <button class="btn" onclick="makeList()">⚙️ Celda a Lista</button>
+    <button class="btn" onclick="addFirma()">🖋️ Espacio Firma</button>
+    <button class="btn" style="background:#28a745; margin-left:auto;" onclick="guardar()">✅ Guardar en Catálogo</button>
+</div>
+<div id="tabs" style="padding:0 15px;"></div>
+<div id="hoja" style="padding:15px; overflow-x:auto;">
+    <p style="text-align:center; color:#777;">Sube un Excel para comenzar.</p>
+</div>
+
+<script>
+let dat = {}, cel = null;
+
+// Clic Infalible
+document.getElementById('hoja').addEventListener('click', e => {
+    if(e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+    let t = e.target.closest('td,th'); 
+    if(!t) return;
+    if(cel) { cel.style.background = ''; cel.style.outline = ''; }
+    cel = t; 
+    cel.style.background = '#bbdefb'; 
+    cel.style.outline = '2px solid #2196f3';
+});
+
+// Doble Clic para editar
+document.getElementById('hoja').addEventListener('dblclick', e => {
+    let t = e.target.closest('td,th'); 
+    if(!t || t.querySelector('select,input')) return;
+    let n = prompt("Editar texto:", t.innerText.trim());
+    if(n !== null) { 
+        t.innerHTML = n; 
+        if(n === n.toUpperCase() && n.length > 3) t.className = 'th-sub'; 
+    }
+});
+
+// Lector SheetJS
+document.getElementById('inFile').addEventListener('change', e => {
+    let f = e.target.files[0]; 
+    if(!f) return;
+    let r = new FileReader();
+    r.onload = ev => {
+        let wb = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+        dat = {}; let tH = '';
+        wb.SheetNames.forEach(s => {
+            let div = document.createElement('div'); 
+            div.innerHTML = XLSX.utils.sheet_to_html(wb.Sheets[s]);
+            let tb = div.querySelector('table');
+            if(tb) {
+                tb.className = 'excel-table';
+                tb.querySelectorAll('td,th').forEach(c => { 
+                    c.removeAttribute('id'); 
+                    c.innerHTML = c.innerText.trim(); 
+                });
+                dat[s] = div.innerHTML; 
+                tH += `<button class="btn" style="background:#002060; margin-right:5px;" onclick="ver('${s}')">${s}</button>`;
+            }
+        });
+        document.getElementById('tabs').innerHTML = tH;
+        if(wb.SheetNames.length > 0) ver(wb.SheetNames[0]);
+    }; 
+    r.readAsArrayBuffer(f);
+});
+
+function ver(s) { 
+    document.getElementById('hoja').innerHTML = dat[s]; 
+    cel = null; 
+}
+
+function makeList() {
+    if(!cel) return alert("Selecciona una celda primero (Clic).");
+    let o = prompt("Opciones separadas por coma (,):");
+    if(o) {
+        let s = `<select style="width:100%;font-weight:bold;color:#C00000;"><option value="">Seleccione...</option>`;
+        o.split(',').forEach(x => s += `<option>${x.trim()}</option>`); 
+        s += '</select>';
+        cel.innerHTML = s; 
+        cel.style.background = '#fafafa'; 
+        cel.style.outline = ''; 
+        cel = null;
+    }
+}
+
+function addEncabezado() {
+    let tb = document.querySelector('#hoja table'); 
+    if(!tb) return alert("Sube un Excel");
+    let d = document.createElement('div');
+    d.innerHTML = `<table style="width:100%;margin-bottom:15px;text-align:center;border-collapse:collapse;font-size:12px;"><tr><td style="border:1px solid #000;width:33%;"><b>ESPACIO LOGOS</b><br>VICEPRESIDENCIA</td><td style="border:1px solid #000;background:#002060;color:#fff;"><h2>NUEVO FORMATO</h2></td><td style="border:1px solid #000;background:#D9E1F2;width:33%;">CÓDIGO: N-01<br>VERSIÓN: 1.0</td></tr></table>`;
+    tb.parentNode.insertBefore(d, tb);
+}
+
+function addFirma() {
+    if(!cel) return alert("Selecciona una celda");
+    cel.innerHTML = `<div style="text-align:center;padding:10px;"><div style="border-top:1px dashed #000;margin-top:20px;padding-top:5px;text-align:left;"><b>Nombre:</b><input style="border:none;border-bottom:1px solid #ccc;width:70%;"><br><b>Cargo:</b><input style="border:none;border-bottom:1px solid #ccc;width:70%;"></div></div>`;
+    cel.style.background = ''; cel.style.outline = ''; cel = null;
+}
+
+function guardar() {
+    let tb = document.querySelector('#hoja table'); 
+    if(!tb) return alert("No hay tabla cargada.");
+    let nom = prompt("Asigna un nombre para este Formato en tu Catálogo:"); 
+    if(!nom) return;
+    
+    if(cel) { cel.style.background = ''; cel.style.outline = ''; cel = null; }
+    let id = "din-" + Date.now();
+    
+    // Guardar HTML del formato
+    localStorage.setItem('mem_' + id, document.getElementById('hoja').innerHTML);
+    
+    // Guardar referencia en el Catálogo
+    let cat = JSON.parse(localStorage.getItem('cat_gip') || '[]');
+    cat.push({id: id, nom: nom}); 
+    localStorage.setItem('cat_gip', JSON.stringify(cat));
+    
+    alert("✅ Guardado en Catálogo"); 
+    window.location.href = 'cabina.html';
+}
+</script>
+</body>
+</html>

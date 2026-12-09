@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acceso - Plataforma SIG</title>
+<style>
+    body { margin: 0; font-family: Calibri, Arial, sans-serif; background: #002244; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+    .login-box { background: white; color: #333; padding: 40px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); width: 320px; text-align: center; }
+    .login-box input, .login-box select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; }
+    .login-box button { width: 100%; padding: 12px; background: #008080; color: white; border: none; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 15px; font-size: 15px; transition: 0.3s; }
+    .login-box button:hover { background: #006666; transform: translateY(-2px); }
+</style>
+</head>
+<body>
+
+    <div style="margin-bottom: 30px; text-align:center;">
+        <h1 style="font-size: 32px; margin: 0;">Plataforma SIG Multiempresa</h1>
+        <p style="color:#17a2b8; font-size: 16px; margin-top: 5px;">Acceso Corporativo Centralizado</p>
+    </div>
+
+    <div class="login-box">
+        <h3 style="color:#002060; margin-top:0; margin-bottom:20px;">Iniciar Sesión</h3>
+        
+        <select id="login-empresa">
+            <option value="">Seleccione Empresa...</option>
+        </select>
+        
+        <input type="text" id="login-usuario" placeholder="Usuario (Ej. admin)">
+        <input type="password" id="login-pass" placeholder="Contraseña">
+        
+        <button onclick="iniciarSesion()">Ingresar al Sistema</button>
+        
+        <p style="font-size:11px; color:#777; margin-top:20px; border-top: 1px solid #eee; padding-top: 10px;">Master Admin: admin / 1234</p>
+    </div>
+
+    <script>
+        // 1. Inicializar las 10 empresas en el navegador
+        function inicializarEmpresas() {
+            if (!localStorage.getItem('empresas_gip')) {
+                let empresas = {};
+                for(let i=1; i<=10; i++) {
+                    empresas[`empresa_${i}`] = { nombre: `Empresa ${i}`, objetivo: "", mision: "", vision: "" };
+                }
+                localStorage.setItem('empresas_gip', JSON.stringify(empresas));
+            }
+        }
+
+        // 2. Cargar las empresas en el selector
+        window.onload = function() {
+            inicializarEmpresas();
+            const select = document.getElementById('login-empresa');
+            const empresas = JSON.parse(localStorage.getItem('empresas_gip'));
+            for(let key in empresas) {
+                select.innerHTML += `<option value="${key}">${empresas[key].nombre}</option>`;
+            }
+        };
+
+        // 3. Validar y redirigir a cabina.html
+        function iniciarSesion() {
+            const empresaKey = document.getElementById('login-empresa').value;
+            const usr = document.getElementById('login-usuario').value.toLowerCase().trim();
+            const pass = document.getElementById('login-pass').value;
+
+            if(!empresaKey || !usr || !pass) { 
+                alert("⚠️ Seleccione una empresa y complete sus datos."); return; 
+            }
+
+            let esAdmin = false;
+            let esAutorizado = false;
+            let rol = "Usuario";
+
+            if (usr === "admin" && pass === "1234") {
+                esAdmin = true;
+                esAutorizado = true;
+                rol = "Admin";
+            } else {
+                const usuarios = JSON.parse(localStorage.getItem('usuarios_gip') || '{}');
+                if(usuarios[usr] && usuarios[usr].pass === pass) {
+                    if(usuarios[usr].empresa === 'todas' || usuarios[usr].empresa === empresaKey) {
+                        esAutorizado = true;
+                        rol = usuarios[usr].rol;
+                        if(rol === 'Admin') esAdmin = true;
+                    } else {
+                        alert("⚠️ No tiene permisos para acceder a esta empresa."); return;
+                    }
+                } else {
+                    alert("⚠️ Usuario o contraseña incorrectos."); return;
+                }
+            }
+
+            if(esAutorizado) {
+                // Guardar la "Sesión Actual" en el navegador
+                const empresas = JSON.parse(localStorage.getItem('empresas_gip'));
+                const sesion = {
+                    usuario: usr,
+                    rol: rol,
+                    esAdmin: esAdmin,
+                    idEmpresa: empresaKey,
+                    nombreEmpresa: empresas[empresaKey].nombre
+                };
+                localStorage.setItem('sesion_actual', JSON.stringify(sesion));
+                
+                // Redirigir al siguiente archivo (La Cabina)
+                window.location.href = "cabina.html";
+            }
+        }
+    </script>
+</body>
+</html>

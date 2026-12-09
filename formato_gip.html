@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ficha Técnica GIP-001</title>
+<style>
+    /* 1. ESTILOS BASE Y BARRA DE HERRAMIENTAS */
+    body { margin: 0; font-family: Calibri, Arial, sans-serif; background: #eef2f5; color: #333; padding: 20px; }
+    
+    .modo-bar { background: #fff; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; gap: 10px; border-left: 5px solid #002060; flex-wrap: wrap; align-items:center; border-radius: 5px; }
+    .btn { background: #002060; color: #fff; border: none; padding: 8px 12px; cursor: pointer; font-weight: bold; border-radius: 4px; transition: 0.3s; }
+    .btn:hover { opacity: 0.8; transform: translateY(-1px); }
+    .btn-add { background: #28a745; padding: 4px 8px; font-size: 11px; margin-top: 4px; }
+    .btn-del { background: #dc3545; padding: 4px 8px; font-size: 11px; position: absolute; right: 2px; top: 5px; z-index: 10; }
+    .btn-edit-list { background: #ffc107; color: #000; border: none; padding: 4px; cursor: pointer; border-radius: 3px; font-size: 10px; position: absolute; right: 2px; top: 2px; z-index: 10; }
+    .solo-diseno { display: none; }
+    .admin-only { display: none; } 
+
+    /* 2. FORMATO CORPORATIVO (HOJA Y TABLAS) */
+    .hoja { background: #fff; max-width: 1050px; margin: 0 auto; padding: 30px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    .table-responsive { width: 100%; overflow-x: auto; margin-bottom: 15px; }
+    table { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #000; padding: 6px; vertical-align: middle; position: relative; }
+    .th-main { background: #002060; color: #fff; font-size: 13px; text-align: left; padding: 8px; }
+    .th-sub { background: #D9E1F2; font-weight: bold; color: #000; }
+    .text-center { text-align: center; }
+    
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: 4px; border: 1px solid #ccc; font-family: inherit; font-size: 12px; background: #fafafa; }
+    textarea { resize: none; overflow: hidden; min-height: 28px; }
+    .val input, .val select, .val textarea { color: #000; font-weight: bold; transition: 0.3s; border-radius: 3px; }
+    .val input:focus, .val select:focus { background: #fff; border-color: #002060; box-shadow: 0 0 3px rgba(0,32,96,0.3); }
+    
+    /* 3. LOGOS Y FIRMAS (ALGORITMO) */
+    .contenedor-logos { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .logo-img { max-height: 55px; max-width: 90px; object-fit: contain; }
+    .firma-canvas { display: none; margin: 0 auto; max-height: 60px; } 
+
+    /* 4. MODO BLOQUEADO Y REGLAS DE IMPRESIÓN */
+    .modo-bloqueado input, .modo-bloqueado select, .modo-bloqueado textarea { border: none !important; background: transparent !important; appearance: none; pointer-events: none; resize: none; color: #000; }
+    .modo-bloqueado select { background-image: none; }
+    .modo-bloqueado .upload-btn { display: none; }
+    
+    @media print { 
+        @page { margin: 1cm; size: portrait; }
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+        .modo-bar, .solo-diseno, .btn-edit-list, .upload-btn { display: none !important; } 
+        body { background: #fff; padding: 0; }
+        .hoja { padding: 0; box-shadow: none; max-width: 100%; } 
+        input, select, textarea { border: none !important; background: transparent !important; appearance: none; pointer-events: none; resize: none; color: #000; }
+    }
+</style>
+</head>
+<body>
+
+    <!-- BARRA DE HERRAMIENTAS Y EXPORTACIÓN -->
+    <div class="modo-bar no-print">
+        <h3 style="margin: 0; color: #002060; margin-right: 15px;">Ficha Técnica (GIP-001)</h3>
+        <button class="btn admin-only" onclick="setModoGIP('diseno')">✏️ Configurar (Admin)</button>
+        <button class="btn" onclick="setModoGIP('diligenciar')" style="background:#17a2b8;">📝 Diligenciar (Usuario)</button>
+        <button class="btn" onclick="setModoGIP('bloqueado')" style="background:#dc3545;">🔒 Vista Final</button>
+        
+        <!-- EL BOTÓN PARA EL DASHBOARD BI -->
+        <button class="btn" onclick="guardarDatosParaBI()" style="background:#800080;">💾 Guardar Proyecto en Base de Datos</button>
+        
+        <button class="btn" onclick="window.print()" style="background:#0056b3;">🖨️ Exportar PDF</button>
+        <button class="btn" onclick="exportarWord('doc-impresion-gip', 'Ficha_Tecnica_GIP')" style="background:#28a745;">📄 Exportar Word</button>
+        <button class="btn" onclick="window.location.href='cabina.html'" style="background:#6c757d; margin-left:auto;">❌ Volver a la Cabina</button>
+    </div>
+
+    <!-- DATALISTS DE SOPORTE -->
+    <datalist id="lista-meses"><option value="1 mes"><option value="2 meses"><option value="3 meses"><option value="4 meses"><option value="6 meses"><option value="12 meses"><option value="24 meses"></datalist>
+    <datalist id="lista-etapas"><option value="Perfil y Prefactibilidad"><option value="Factibilidad y Estudios Requeridos"><option value="Formulación Final y Revisión"></datalist>
+    <datalist id="lista-benef"><option value="Resguardo CAYLUALMO"></datalist>
+    <datalist id="lista-valores"><option value="Entre $2.000M y $5.000M"></datalist>
+
+    <!-- DOCUMENTO OFICIAL -->
+    <div class="hoja" id="doc-impresion-gip">
+        
+        <!-- Encabezado con Logos -->
+        <div class="table-responsive">
+        <table><tr>
+        <td class="text-center" width="33%" style="background: #fff; padding: 10px;">
+            <div id="contenedor-logos-gip" class="contenedor-logos"></div>
+            <input type="file" class="upload-btn solo-diseno" multiple accept="image/*" onchange="cargarLogos(this, 'contenedor-logos-gip')" style="margin-top: 5px; font-size: 10px;">
+            <div style="font-size: 10px; text-align: center; margin-top: 5px; line-height: 1.2;">
+                <b>VICEPRESIDENCIA:</b> Proyectos y Ejes Misionales<br><b>SISTEMA:</b> INTEGRADO (SIG)<br><b>MARCO:</b> ISO 9001:2015 + ISO 21502
+            </div>
+        </td>
+        <td class="text-center">
+            <h1 style="color: #002060; font-size: 16px;">FORMATO FICHA TÉCNICA<br>DE VIABILIDAD TÉCNICA</h1>
+        </td>
+        <td class="th-sub" width="25%" style="font-size: 11px; padding-left: 15px;">
+            <b>CÓDIGO:</b> GIP-SIG-FOR-001<br><br><b>VERSIÓN:</b> 2.0<br><br><b>VIGENCIA:</b> 2025-11-27
+        </td>
+        </tr></table>
+        </div>
+
+        <!-- Sección 0 -->
+        <div class="table-responsive">
+        <table>
+        <tr><th colspan="4" class="th-main">0. IDENTIFICACIÓN Y TRAZABILIDAD DEL PROYECTO (CLAUSULA 7.5 / 8.5.2 ISO 9001)</th></tr>
+        <tr>
+            <td class="th-sub" width="25%">Nombre del Proyecto</td><td class="val" width="25%"><input type="text" id="inp-nombre-proy" value="Agua Saneamiento"></td>
+            <td class="th-sub" width="25%">Código Proyecto / BPIN</td><td class="val" width="25%"><input type="text" value="GIP-2025-001"></td>
+        </tr>
+        <tr>
+            <td class="th-sub">Entidad Formuladora</td><td class="val"><select id="sel-entidad1"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-entidad1')">⚙️</button></td>
+            <td class="th-sub">Regional BRPP / Banco</td><td class="val"><select id="sel-entidad2"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-entidad2')">⚙️</button></td>
+        </tr>
+        <tr>
+            <td class="th-sub">Unidad Estratégica</td><td class="val"><select id="sel-entidad3"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-entidad3')">⚙️</button></td>
+            <td class="th-sub">Entidad Territorial Benef.</td><td class="val"><input type="text" id="inp-entidad-benef" list="lista-benef" value="Resguardo CAYLUALMO"><button class="btn-edit-list solo-diseno" onclick="editarDatalist('lista-benef')">⚙️</button></td>
+        </tr>
+        <tr>
+            <td class="th-sub">Fase Actual (EDT 1.2)</td><td class="val"><select id="sel-fase1"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-fase1')">⚙️</button></td>
+            <td class="th-sub">Línea ETAD / Sector</td><td class="val"><select id="sel-fase2"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-fase2')">⚙️</button></td>
+        </tr>
+        <tr>
+            <td class="th-sub">Dpto/Municipio/Territorio</td><td class="val"><select id="sel-muni1"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-muni1')">⚙️</button></td>
+            <td class="th-sub">Valor Preliminar Estimado</td><td class="val"><input type="text" id="inp-valor-preliminar" list="lista-valores" value="Entre $2.000M y $5.000M"><button class="btn-edit-list solo-diseno" onclick="editarDatalist('lista-valores')">⚙️</button></td>
+        </tr>
+        <tr>
+            <td class="th-sub">Fuente Financiación</td><td class="val"><select id="sel-fuente1"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-fuente1')">⚙️</button></td>
+            <td class="th-sub">Fecha de Planeamiento</td><td class="val"><input type="date"></td>
+        </tr>
+        <tr>
+            <td class="th-sub">Profesional Responsable</td><td class="val" colspan="3"><select id="sel-profesion1"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-profesion1')">⚙️</button></td>
+        </tr>
+        </table>
+        </div>
+
+        <!-- Sección 1 -->
+        <div class="table-responsive">
+        <table>
+        <tr><th class="th-main">1. DESCRIPCIÓN DEL PROYECTO Y JUSTIFICACIÓN (PROBLEMA / NECESIDAD IDENTIFICADA)</th></tr>
+        <tr><td class="val"><textarea oninput="autoResize(this)" placeholder="Describa el problema central..."></textarea></td></tr>
+        </table>
+        </div>
+        <!-- Sección 2 -->
+        <div class="table-responsive">
+        <table>
+        <tr><th colspan="3" class="th-main">2. ALCANCE, POBLACIÓN E INDICADORES DE IMPACTO (ENFOQUE DIFERENCIAL)</th></tr>
+        <tr><td class="th-sub" width="33%">Cobertura Geográfica</td><td class="th-sub" width="33%">Población Beneficiaria</td><td class="th-sub" width="34%">NBI – IDH / Metas y Productos (KPIs)</td></tr>
+        <tr>
+            <td class="th-sub">Dpto: <span class="val-sin-borde val"><select id="sel-depto2"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-depto2')" style="right:auto;">⚙️</button></span></td>
+            <td class="th-sub">Grupo: <span class="val-sin-borde val"><select id="sel-comunidad1"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-comunidad1')" style="right:auto;">⚙️</button></span></td>
+            <td rowspan="3" class="val" valign="top"><textarea oninput="autoResize(this)" style="height:100%; border:none; background:transparent;" placeholder="Índice NBI de Referencia: 42.5%&#10;&#10;Productos: Entregables..."></textarea></td>
+        </tr>
+        <tr>
+            <td class="th-sub">Muni: <span class="val-sin-borde val"><select id="sel-muni2"></select><button class="btn-edit-list solo-diseno" onclick="editarLista('sel-muni2')" style="right:auto;">⚙️</button></span></td>
+            <td class="th-sub">Directos N°: <span class="val-sin-borde val"><input type="text" oninput="formatearNumero(this)" value="1.250"></span></td>
+        </tr>
+        <tr>
+            <td class="th-sub">Zona: <span class="val-sin-borde val"><input type="text" value="Rural (Resguardos)"></span></td>
+            <td class="th-sub">Indirectos N°: <span class="val-sin-borde val"><input type="text" oninput="formatearNumero(this)" value="4.500"></span></td>
+        </tr>
+        </table>
+        </div>
+
+        <!-- Sección 3 -->
+        <div class="table-responsive">
+        <table>
+        <tr><th colspan="4" class="th-main">3. COSTOS APROXIMADOS Y FUENTES DE FINANCIACIÓN <button class="btn-add solo-diseno" onclick="addFilaGIP('tb-costos')">+ Agregar Fila</button></th></tr>
+        <tr><td class="th-sub" width="25%">Concepto de Inversión</td><td class="th-sub" width="25%">Fuente Presupuestal</td><td class="th-sub" width="25%">Valor Estimado (COP $)</td><td class="th-sub" width="25%">Soporte / Documento</td></tr>
+        <tbody id="tb-costos"></tbody>
+        <tr>
+            <td colspan="2" class="th-sub text-center"><b>TOTAL ESTIMADO</b></td>
+            <td colspan="2" class="val" style="display:flex; align-items:center; gap:10px;">
+                <input type="text" id="total-estimado" readonly style="background:#f4f4f4; font-size:14px; font-weight:bold; color:#000; flex:1;" value="$ 0">
+                <span style="font-size:11px; font-weight:bold; color:#000; white-space:nowrap;">Presupuesto Consolidado</span>
+            </td>
+        </tr>
+        </table>
+        </div>
+
+        <!-- Sección 4 -->
+        <div class="table-responsive">
+        <table>
+        <tr><th colspan="4" class="th-main">4. TIEMPO ESTIMADO DE PREINVERSIÓN Y CRONOGRAMA DE MADURACIÓN <button class="btn-add solo-diseno" onclick="addFilaGIP('tb-tiempo')">+ Agregar Fila</button></th></tr>
+        <tr><td class="th-sub" width="25%">Actividad o Etapa</td><td class="th-sub" width="15%">Duración</td><td class="th-sub" width="30%">Producto / Entregable</td><td class="th-sub" width="30%">Soporte / Evidencia</td></tr>
+        <tbody id="tb-tiempo"></tbody>
+        </table>
+        </div>
+
+        <!-- Sección 5 -->
+        <div class="table-responsive">
+        <table>
+        <tr><th colspan="4" class="th-main">5. MATRIZ DE EVALUACIÓN Y DICTAMEN DE VIABILIDAD GIP <button class="btn-add solo-diseno" onclick="addFilaGIP('tb-eval')">+ Agregar Fila</button></th></tr>
+        <tr><td class="th-sub" width="30%">Criterios Evaluados</td><td class="th-sub" width="10%">Cumple</td><td class="th-sub" width="30%">Soporte / Evidencia</td><td class="th-sub" width="30%">Riesgos y Observaciones</td></tr>
+        <tbody id="tb-eval"></tbody>
+        <tr>
+            <td colspan="2" class="th-sub text-center"><b>DICTAMEN DE VIABILIDAD FINAL GIP:</b></td>
+            <td colspan="2" class="val">
+                <select id="sel-dictamen" style="font-weight:bold; font-size:13px;"><option>VIABLE</option><option>NO VIABLE</option><option>VIABLE CON CONDICIONES</option></select>
+                <div style="margin-top:6px; border-top: 1px dashed #ccc; padding-top: 6px;">
+                    <b style="font-size:11px; color:#555;">Concepto / Ampliación:</b>
+                    <textarea oninput="autoResize(this)" placeholder="Escriba aquí la justificación o condiciones del dictamen..." style="margin-top:4px; font-weight:normal; border: 1px dashed #ccc; background:#fff;"></textarea>
+                </div>
+            </td>
+        </tr>
+        </table>
+        </div>
+
+        <!-- Sección 6 -->
+        <div class="table-responsive">
+        <table>
+        <tr><th colspan="3" class="th-main">6. CUADRO DE APROBACIÓN Y SEGREGACIÓN DE FUNCIONES</th></tr>
+        <tr>
+            <td class="th-sub text-center" width="33.3%">ELABORÓ Y VALIDÓ</td>
+            <td class="th-sub text-center" width="33.3%">REVISÓ</td>
+            <td class="th-sub text-center" width="33.3%">APROBÓ</td>
+        </tr>
+        <tr>
+            <td class="val text-center" style="vertical-align: bottom; background: #fff; padding: 10px;">
+                <input type="file" class="upload-btn" accept="image/*" onchange="procesarFirma(this, 'canvas-f1')">
+                <canvas id="canvas-f1" class="firma-canvas"></canvas>
+                <div style="font-size:10px; color:#555; margin-bottom: 8px;">Firma</div>
+                <div style="display: flex; align-items: center; gap: 5px; text-align: left; border-top: 1px solid #ddd; padding-top: 5px;">
+                    <b style="font-size:11px;">Nombre:</b> <input type="text" style="flex:1; border: none; border-bottom: 1px dashed #ccc; padding: 2px;">
+                </div>
+                <div style="display: flex; align-items: center; gap: 5px; text-align: left; margin-top: 5px; position: relative;">
+                    <b style="font-size:11px;">Cargo:</b> 
+                    <select id="sel-profesion2" style="flex:1; border: none; border-bottom: 1px dashed #ccc; padding: 2px;"></select>
+                    <button class="btn-edit-list solo-diseno" onclick="editarLista('sel-profesion2')">⚙️</button>
+                </div>
+            </td>
+            <td class="val text-center" style="vertical-align: bottom; background: #fff; padding: 10px;">
+                <input type="file" class="upload-btn" accept="image/*" onchange="procesarFirma(this, 'canvas-f2')">
+                <canvas id="canvas-f2" class="firma-canvas"></canvas>
+                <div style="font-size:10px; color:#555; margin-bottom: 8px;">Firma</div>
+                <div style="display: flex; align-items: center; gap: 5px; text-align: left; border-top: 1px solid #ddd; padding-top: 5px;">
+                    <b style="font-size:11px;">Nombre:</b> <input type="text" style="flex:1; border: none; border-bottom: 1px dashed #ccc; padding: 2px;">
+                </div>
+                <div style="display: flex; align-items: center; gap: 5px; text-align: left; margin-top: 5px; position: relative;">
+                    <b style="font-size:11px;">Cargo:</b> 
+                    <select id="sel-profesion3" style="flex:1; border: none; border-bottom: 1px dashed #ccc; padding: 2px;"></select>
+                    <button class="btn-edit-list solo-diseno" onclick="editarLista('sel-profesion3')">⚙️</button>
+                </div>
+            </td>
+            <td class="val text-center" style="vertical-align: bottom; background: #fff; padding: 10px;">
+                <input type="file" class="upload-btn" accept="image/*" onchange="procesarFirma(this, 'canvas-f3')">
+                <canvas id="canvas-f3" class="firma-canvas"></canvas>
+                <div style="font-size:10px; color:#555; margin-bottom: 8px;">Firma</div>
+                <div style="display: flex; align-items: center; gap: 5px; text-align: left; border-top: 1px solid #ddd; padding-top: 5px;">
+                    <b style="font-size:11px;">Nombre:</b> <input type="text" style="flex:1; border: none; border-bottom: 1px dashed #ccc; padding: 2px;">
+                </div>
+                <div style="display: flex; align-items: center; gap: 5px; text-align: left; margin-top: 5px; position: relative;">
+                    <b style="font-size:11px;">Cargo:</b> 
+                    <select id="sel-profesion4" style="flex:1; border: none; border-bottom: 1px dashed #ccc; padding: 2px;"></select>
+                    <button class="btn-edit-list solo-diseno" onclick="editarLista('sel-profesion4')">⚙️</button>
+                </div>
+            </td>
+        </tr>
+        </table>
+        </div>
+    </div> <!-- FIN DEL HOJA -->
+
+
+    <!-- ==============================================
+         LÓGICA MAESTRA (JAVASCRIPT)
+         ============================================== -->
+    <script>
+    /* 1. SEGURIDAD BÁSICA Y CARGA INICIAL */
+    const DB = {
+        profesiones: ["Abogado", "Antropólogo", "Sociólogo", "Psicólogo", "Trabajador Social", "Ingeniero", "Médico", "Esp. Financiero", "Líder de Proyecto", "Dirección Ejecutiva", "Evaluador Financiero"],
+        fases: ["Perfil", "Prefactibilidad", "Factibilidad", "ETAD 1 - Infraestructura Física", "ETAD 2 - Social"],
+        fuentes: ["Obras por impuestos (Ley 1819)", "Presupuesto General de la Nación - PGN", "Recursos Propios"],
+        departamentos: ["05 Antioquia (125 municipios)", "08 Atlántico (23 municipios)", "11 Bogotá, D.C.", "13 Bolívar"],
+        municipios: ["Caucasia", "El Bagre", "Medellín", "Barranquilla", "Cartagena"],
+        entidades: ["BRPP Caribe", "BRPP Pacífico", "GIP"],
+        comunidades: ["Adolescentes NART", "Afrodescendientes", "Comunidades Indígenas", "Población General"]
+    };
+
+    function genOpciones(lista, seleccionado) { return lista.map(item => `<option value="${item}" ${item === seleccionado ? 'selected' : ''}>${item}</option>`).join(''); }
+    function genOpcionesDatalist(lista) { return lista.map(item => `<option value="${item}">`).join(''); }
+
+    window.onload = function() {
+        const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+        if (!sesion) { alert("⛔ Inicie sesión primero."); window.location.href = "index.html"; return; }
+
+        if (sesion.esAdmin) {
+            document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'inline-block');
+        }
+
+        // Llenar Listas Parametrizadas
+        document.getElementById('sel-entidad1').innerHTML = genOpciones(DB.entidades, "BRPP Caribe");
+        document.getElementById('sel-entidad2').innerHTML = genOpciones(DB.entidades, "BRPP Pacífico");
+        document.getElementById('sel-entidad3').innerHTML = genOpciones(DB.entidades, "GIP");
+        document.getElementById('sel-fase1').innerHTML = genOpciones(DB.fases, "Perfil");
+        document.getElementById('sel-fase2').innerHTML = genOpciones(DB.fases, "ETAD 1 - Infraestructura Física");
+        document.getElementById('sel-depto1').innerHTML = genOpciones(DB.departamentos, "05 Antioquia (125 municipios)");
+        document.getElementById('sel-depto2').innerHTML = genOpciones(["Antioquia", "Atlántico", "Bolívar", "Bogotá D.C."], "Antioquia");
+        document.getElementById('sel-muni1').innerHTML = genOpciones(DB.municipios, "Caucasia");
+        document.getElementById('sel-muni2').innerHTML = genOpciones(DB.municipios, "Caucasia");
+        document.getElementById('sel-fuente1').innerHTML = genOpciones(DB.fuentes, "Obras por impuestos (Ley 1819)");
+        document.getElementById('sel-comunidad1').innerHTML = genOpciones(DB.comunidades, "Adolescentes NART");
+        document.getElementById('sel-profesion1').innerHTML = genOpciones(DB.profesiones, "Líder de Proyecto");
+        document.getElementById('sel-profesion2').innerHTML = genOpciones(DB.profesiones, "Trabajador Social");
+        document.getElementById('sel-profesion3').innerHTML = genOpciones(DB.profesiones, "Líder de Proyecto");
+        document.getElementById('sel-profesion4').innerHTML = genOpciones(DB.profesiones, "Dirección Ejecutiva");
+
+        addFilaGIP('tb-costos'); addFilaGIP('tb-tiempo'); addFilaGIP('tb-eval');
+        document.querySelectorAll('textarea').forEach(el => autoResize(el));
+        setModoGIP('diligenciar');
+    };
+
+    /* 2. EDICIÓN EN MODO DISEÑO */
+    function editarLista(idSelect) {
+        const select = document.getElementById(idSelect);
+        let nuevas = prompt("Edita/Agrega opciones (separadas por coma):", Array.from(select.options).map(opt => opt.value).join(', '));
+        if (nuevas !== null && nuevas.trim() !== "") select.innerHTML = genOpciones(nuevas.split(',').map(i => i.trim()).filter(i => i !== ""), select.value);
+    }
+    function editarDatalist(idDatalist) {
+        const dL = document.getElementById(idDatalist);
+        let nuevas = prompt("Edita/Agrega opciones sugeridas (separadas por coma):", Array.from(dL.options).map(opt => opt.value).join(', '));
+        if (nuevas !== null && nuevas.trim() !== "") dL.innerHTML = genOpcionesDatalist(nuevas.split(',').map(i => i.trim()).filter(i => i !== ""));
+    }
+
+    /* 3. LOGOS, FIRMAS Y MATEMÁTICAS */
+    function cargarLogos(input, idCont = 'contenedor-logos-gip') {
+        const cont = document.getElementById(idCont); cont.innerHTML = ''; 
+        Array.from(input.files).slice(0, 4).forEach(archivo => {
+            const reader = new FileReader();
+            reader.onload = function(e) { const img = document.createElement('img'); img.src = e.target.result; img.className = "logo-img"; cont.appendChild(img); }
+            reader.readAsDataURL(archivo);
+        });
+    }
+
+    function autoResize(ta) { if(!ta) return; ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight) + 'px'; }
+
+    function formatearNumero(input, esMoneda = false) {
+        let val = input.value.replace(/\D/g, '');
+        if (val === "") { input.value = ""; if (esMoneda) calcularTotal(); return; }
+        input.value = (esMoneda ? "$ " : "") + new Intl.NumberFormat('es-CO').format(parseInt(val, 10));
+        if (esMoneda) calcularTotal();
+    }
+    
+    function calcularTotal() {
+        let suma = 0; document.querySelectorAll('.costo-input').forEach(i => { let num = parseInt(i.value.replace(/\D/g, ''), 10); if (!isNaN(num)) suma += num; });
+        const tot = document.getElementById('total-estimado'); if(tot) tot.value = "$ " + new Intl.NumberFormat('es-CO').format(suma);
+    }
+
+    function addFilaGIP(tablaId) {
+        const tbody = document.getElementById(tablaId); if(!tbody) return;
+        const tr = document.createElement('tr');
+        const btn = `<button class="btn-del solo-diseno" onclick="this.closest('tr').remove(); calcularTotal();">❌</button>`;
+        if (tablaId === 'tb-costos') tr.innerHTML = `<td class="val"><input type="text"></td><td class="val"><select>${genOpciones(DB.fuentes, "")}</select></td><td class="val"><input type="text" class="costo-input" oninput="formatearNumero(this, true)"></td><td class="val">${btn} <input type="text"></td>`;
+        else if (tablaId === 'tb-tiempo') tr.innerHTML = `<td class="val"><input type="text" list="lista-etapas"></td><td class="val"><input type="text" list="lista-meses"></td><td class="val"><input type="text"></td><td class="val">${btn} <input type="text"></td>`;
+        else if (tablaId === 'tb-eval') tr.innerHTML = `<td class="val"><input type="text"></td><td class="val text-center"><select><option>SÍ</option><option>NO</option><option>N/A</option></select></td><td class="val"><input type="text"></td><td class="val">${btn} <input type="text"></td>`;
+        tbody.appendChild(tr); setModoGIP(window.modoActual || 'diligenciar');
+    }
+
+    function procesarFirma(input, canvasId) {
+        const archivo = input.files[0]; if (!archivo) return;
+        const canvas = document.getElementById(canvasId); const ctx = canvas.getContext('2d'); const img = new Image();
+        img.onload = function() {
+            canvas.height = 60; canvas.width = 60 * (img.width / img.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height); const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i] > 130 && data[i+1] > 130 && data[i+2] > 130) data[i+3] = 0; 
+                else { data[i] = Math.max(0, data[i] - 60); data[i+1] = Math.max(0, data[i+1] - 60); data[i+2] = Math.max(0, data[i+2] - 60); }
+            }
+            ctx.putImageData(imgData, 0, 0); canvas.style.display = 'block'; input.style.display = 'none'; 
+        };
+        const reader = new FileReader(); reader.onload = function(e) { img.src = e.target.result; }; reader.readAsDataURL(archivo);
+    }
+
+    /* 4. MODO VISUAL, EXPORTACIÓN A WORD Y GUARDADO PARA BI */
+    function setModoGIP(modo) {
+        window.modoActual = modo; 
+        const elems = document.querySelectorAll('.solo-diseno'); 
+        const doc = document.getElementById('doc-impresion-gip');
+        if(!doc) return;
+        
+        if (modo === 'diseno') { 
+            doc.classList.remove('modo-bloqueado'); elems.forEach(el => el.style.display = 'inline-block'); 
+        } else if (modo === 'diligenciar') { 
+            doc.classList.remove('modo-bloqueado'); elems.forEach(el => el.style.display = 'none'); 
+        } else if (modo === 'bloqueado') { 
+            elems.forEach(el => el.style.display = 'none'); doc.classList.add('modo-bloqueado'); 
+        }
+    }
+
+    function exportarWord(idDoc, nombre) {
+        const docBase = document.getElementById(idDoc); if(!docBase) return;
+        let clone = docBase.cloneNode(true);
+        clone.querySelectorAll('input, select, textarea').forEach(el => {
+            let span = document.createElement('span'); span.textContent = el.value || ''; span.style.fontWeight = 'bold'; span.style.color = '#000';
+            el.parentNode.replaceChild(span, el);
+        });
+        clone.querySelectorAll('canvas').forEach(cvs => {
+            if(cvs.style.display !== 'none' && cvs.width > 0) { let img = document.createElement('img'); img.src = cvs.toDataURL("image/png"); img.style.height = "60px"; cvs.parentNode.replaceChild(img, cvs); } 
+            else { cvs.remove(); }
+        });
+        clone.querySelectorAll('.solo-diseno, .btn, .upload-btn, .no-print').forEach(el => el.remove());
+        
+        const xml = `<html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset='utf-8'><title>Doc</title><style>@page WordSection1 { size: 8.5in 11.0in; margin: 0.5in; } div.WordSection1 { page: WordSection1; } table { width: 100%; border-collapse: collapse; font-family: Calibri, Arial; font-size: 10pt; margin-bottom: 15px;} th, td { border: 1pt solid black; padding: 4pt; vertical-align: top; } .th-main { background-color: #002060; color: white; font-weight: bold; text-align: left;} .th-sub { background-color: #D9E1F2; font-weight: bold; } .text-center { text-align: center; }</style></head><body><div class="WordSection1">${clone.innerHTML}</div></body></html>`;
+        const blob = new Blob(['\ufeff', xml], { type: 'application/msword' });
+        const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `${nombre}.doc`;
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    }
+
+    // MAGIA BI: Extraer datos purificados para el Dashboard Dashboard_BI
+    function guardarDatosParaBI() {
+        const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+        if (!sesion) { alert("Error de sesión."); return; }
+        
+        const empresaID = sesion.idEmpresa;
+        
+        // Extraer valores clave
+        let nombreProy = document.getElementById('inp-nombre-proy').value || "Sin Nombre";
+        let faseSelect = document.getElementById('sel-fase1');
+        let faseVal = faseSelect ? faseSelect.value : "Desconocida";
+        let muniSelect = document.getElementById('sel-muni1');
+        let muniVal = muniSelect ? muniSelect.value : "Desconocido";
+        let valorInput = document.getElementById('total-estimado');
+        let presupuestoPuro = valorInput ? parseInt(valorInput.value.replace(/\D/g, ''), 10) || 0 : 0;
+        let dictamenSelect = document.getElementById('sel-dictamen');
+        let dictamenFinal = dictamenSelect ? dictamenSelect.value : "NO EVALUADO";
+
+        const nuevoProyectoBI = {
+            idProyecto: 'PRY-' + Date.now(),
+            empresaAsociada: empresaID,
+            nombre: nombreProy,
+            fase: faseVal,
+            municipio: muniVal,
+            presupuesto: presupuestoPuro,
+            dictamen: dictamenFinal,
+            fechaRegistro: new Date().toLocaleDateString()
+        };
+
+        let baseDatosBI = JSON.parse(localStorage.getItem('bd_proyectos_gip') || '[]');
+        
+        // Evitar duplicados si el usuario presiona "Guardar" varias veces en la misma sesión
+        let indexExistente = baseDatosBI.findIndex(p => p.nombre === nombreProy && p.empresaAsociada === empresaID);
+        if(indexExistente >= 0) {
+            baseDatosBI[indexExistente] = nuevoProyectoBI; 
+        } else {
+            baseDatosBI.push(nuevoProyectoBI);
+        }
+
+        localStorage.setItem('bd_proyectos_gip', JSON.stringify(baseDatosBI));
+        alert(`📊 Proyecto "${nombreProy}" tabulado en la Base de Datos.\nYa está disponible para su análisis en el Dashboard BI.`);
+    }
+</script>
+</body>
+</html>

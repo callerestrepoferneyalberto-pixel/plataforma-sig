@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard BI - Cabina de Mando</title>
+<!-- LIBRERÍA CHART.JS PARA GRÁFICOS (POWER BI INTERNO) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    /* 1. ESTILOS BASE Y BARRA SUPERIOR */
+    body { margin: 0; font-family: Calibri, Arial, sans-serif; background: #eef2f5; color: #333; }
+    .bar { background: #002244; color: #fff; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #17a2b8; }
+    .btn { background: #17a2b8; color: #fff; border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; font-weight: bold; transition: 0.3s; }
+    .btn:hover { opacity: 0.8; transform: translateY(-1px); }
+    .container { max-width: 1200px; margin: 20px auto; padding: 20px; }
+
+    /* 2. TARJETAS KPI (INDICADORES CLAVE) */
+    .kpi-container { display: flex; gap: 20px; margin-bottom: 25px; flex-wrap: wrap; }
+    .kpi-card { flex: 1; min-width: 220px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; border-left: 5px solid #002060; transition: transform 0.3s; }
+    .kpi-card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+    .kpi-title { font-size: 13px; color: #777; text-transform: uppercase; font-weight: bold; margin: 0 0 10px 0; }
+    .kpi-value { font-size: 28px; font-weight: bold; color: #002060; margin: 0; }
+    .kpi-sub { font-size: 11px; color: #888; margin-top: 5px; }
+
+    /* 3. FILTROS INTERACTIVOS */
+    .filtros-box { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 25px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; border-top: 4px solid #17a2b8; }
+    .filtros-box label { font-weight: bold; color: #002060; font-size: 13px; margin-right: 5px; }
+    .filtros-box select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; font-size: 13px; min-width: 180px; }
+
+    /* 4. CONTENEDORES DE GRÁFICOS (CHART.JS) */
+    .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 25px; }
+    @media (max-width: 768px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+    .chart-title { font-size: 15px; font-weight: bold; color: #002060; border-bottom: 2px solid #eef2f5; padding-bottom: 10px; margin-top: 0; margin-bottom: 20px; text-align: center; }
+    
+    /* Lienzos para inyectar los gráficos */
+    .canvas-container { position: relative; height: 300px; width: 100%; }
+
+    /* 5. TABLA DE DATOS CRUDA */
+    .table-responsive { width: 100%; overflow-x: auto; background: #fff; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 20px; box-sizing: border-box; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid #eee; padding: 12px; text-align: left; }
+    th { background: #f4f7f9; color: #002060; font-weight: bold; }
+    tr:hover { background-color: #f9f9f9; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+    <h2 style="margin:0">📊 Inteligencia de Negocios (Dashboard BI)</h2>
+    <div style="display:flex; align-items:center; gap:15px;">
+        <span style="font-size: 13px; background:#fff; color:#002060; padding:5px 10px; border-radius:4px; font-weight:bold;" id="header-empresa-bi">Empresa</span>
+        <button class="btn" style="background:#dc3545;" onclick="window.location.href='cabina.html'">Volver a la Cabina</button>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- FILTROS (TIPO POWER BI) -->
+    <div class="filtros-box">
+        <div>
+            <label>Fase del Proyecto:</label>
+            <select id="filtro-fase" onchange="renderizarDashboard()">
+                <option value="Todas">Todas las Fases</option>
+                <option value="Perfil">Perfil</option>
+                <option value="Prefactibilidad">Prefactibilidad</option>
+                <option value="Factibilidad">Factibilidad</option>
+            </select>
+        </div>
+        <div>
+            <label>Dictamen Viabilidad:</label>
+            <select id="filtro-dictamen" onchange="renderizarDashboard()">
+                <option value="Todos">Todos los Dictámenes</option>
+                <option value="VIABLE">Viable</option>
+                <option value="VIABLE CON CONDICIONES">Viable con Condiciones</option>
+                <option value="NO VIABLE">No Viable</option>
+            </select>
+        </div>
+        <button class="btn" style="background:#002060; margin-left:auto;" onclick="renderizarDashboard()">🔄 Refrescar Datos</button>
+    </div>
+
+    <!-- TARJETAS DE INDICADORES (KPIs) -->
+    <div class="kpi-container">
+        <div class="kpi-card" style="border-color: #002060;">
+            <p class="kpi-title">Proyectos Radicados</p>
+            <p class="kpi-value" id="kpi-total-proy">0</p>
+            <p class="kpi-sub">En la empresa actual</p>
+        </div>
+        <div class="kpi-card" style="border-color: #28a745;">
+            <p class="kpi-title">Presupuesto Aprobado (Viables)</p>
+            <p class="kpi-value" id="kpi-ppto-viable">$ 0</p>
+            <p class="kpi-sub">Suma de Total Estimado</p>
+        </div>
+        <div class="kpi-card" style="border-color: #ffc107;">
+            <p class="kpi-title">Proyectos en Factibilidad</p>
+            <p class="kpi-value" id="kpi-factibilidad">0</p>
+            <p class="kpi-sub">Listos para ejecución</p>
+        </div>
+        <div class="kpi-card" style="border-color: #dc3545;">
+            <p class="kpi-title">Presupuesto Rechazado</p>
+            <p class="kpi-value" id="kpi-ppto-noviable">$ 0</p>
+            <p class="kpi-sub">Proyectos No Viables</p>
+        </div>
+    </div>
+
+    <!-- ZONA DE GRÁFICOS INTERACTIVOS (CHART.JS) -->
+    <div class="charts-grid">
+        <!-- Gráfico de Barras: Inversión por Municipio -->
+        <div class="chart-card">
+            <h3 class="chart-title">Inversión Estimada por Municipio (COP)</h3>
+            <div class="canvas-container">
+                <canvas id="graficoBarras"></canvas>
+            </div>
+        </div>
+        
+        <!-- Gráfico de Dona: Distribución de Dictámenes -->
+        <div class="chart-card">
+            <h3 class="chart-title">Estado de Viabilidad</h3>
+            <div class="canvas-container">
+                <canvas id="graficoDona"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLA DE DATOS MAESTRA -->
+    <div class="table-responsive">
+        <h3 class="chart-title" style="text-align:left; border:none; margin-bottom:10px;">Base de Datos de Proyectos</h3>
+        <table id="tabla-bi">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>ID Proyecto</th>
+                    <th>Nombre del Proyecto</th>
+                    <th>Fase Actual</th>
+                    <th>Ubicación (Muni.)</th>
+                    <th>Presupuesto</th>
+                    <th>Dictamen</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpo-tabla-bi">
+                <!-- Se inyecta dinámicamente con JS -->
+            </tbody>
+        </table>
+    </div>
+
+</div>
+<script>
+    // Variables globales para los gráficos, así podemos destruirlos y redibujarlos al filtrar
+    let graficoBarrasObj = null;
+    let graficoDonaObj = null;
+
+    window.onload = function() {
+        // Validar seguridad y cargar nombre de empresa en la cabecera
+        const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+        if (!sesion) {
+            alert("⛔ Acceso denegado. Inicie sesión en la Plataforma.");
+            window.location.href = "index.html";
+            return;
+        }
+        document.getElementById('header-empresa-bi').innerText = sesion.nombreEmpresa;
+
+        // Renderizar el Dashboard apenas cargue la página
+        renderizarDashboard();
+    };
+
+    function formatearDinero(numero) {
+        return "$ " + new Intl.NumberFormat('es-CO').format(numero);
+    }
+
+    function renderizarDashboard() {
+        // 1. Obtener la sesión para filtrar solo los datos de la empresa actual
+        const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+        const empresaID = sesion.idEmpresa;
+
+        // 2. Extraer toda la base de datos de proyectos GIP
+        const bdGeneral = JSON.parse(localStorage.getItem('bd_proyectos_gip') || '[]');
+        
+        // 3. Filtrar proyectos SOLO de esta empresa
+        let bdEmpresa = bdGeneral.filter(p => p.empresaAsociada === empresaID);
+
+        // 4. Aplicar Filtros de la Interfaz (Usuario final)
+        const filtroFase = document.getElementById('filtro-fase').value;
+        const filtroDictamen = document.getElementById('filtro-dictamen').value;
+
+        if (filtroFase !== "Todas") {
+            bdEmpresa = bdEmpresa.filter(p => p.fase === filtroFase);
+        }
+        if (filtroDictamen !== "Todos") {
+            bdEmpresa = bdEmpresa.filter(p => p.dictamen === filtroDictamen);
+        }
+
+        // ==========================================
+        // CÁLCULO DE KPIs (Tarjetas Superiores)
+        // ==========================================
+        document.getElementById('kpi-total-proy').innerText = bdEmpresa.length;
+
+        let pptoViable = 0;
+        let pptoNoViable = 0;
+        let conteoFactibilidad = 0;
+
+        bdEmpresa.forEach(p => {
+            // Contar Presupuestos según dictamen
+            if (p.dictamen === 'VIABLE' || p.dictamen === 'VIABLE CON CONDICIONES') {
+                pptoViable += p.presupuesto;
+            } else if (p.dictamen === 'NO VIABLE') {
+                pptoNoViable += p.presupuesto;
+            }
+
+            // Contar proyectos en etapa lista (Factibilidad)
+            if (p.fase === 'Factibilidad') {
+                conteoFactibilidad++;
+            }
+        });
+
+        document.getElementById('kpi-ppto-viable').innerText = formatearDinero(pptoViable);
+        document.getElementById('kpi-ppto-noviable').innerText = formatearDinero(pptoNoViable);
+        document.getElementById('kpi-factibilidad').innerText = conteoFactibilidad;
+
+        // ==========================================
+        // LLENADO DE LA TABLA MAESTRA
+        // ==========================================
+        const tbody = document.getElementById('cuerpo-tabla-bi');
+        tbody.innerHTML = '';
+        
+        if(bdEmpresa.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="color:#777; padding:20px;">No hay datos de proyectos con los filtros actuales.</td></tr>';
+        } else {
+            // Mostrar del más nuevo al más viejo
+            bdEmpresa.reverse().forEach(p => {
+                let colorDictamen = '#6c757d'; // Gris por defecto
+                if(p.dictamen === 'VIABLE') colorDictamen = '#28a745'; // Verde
+                if(p.dictamen === 'NO VIABLE') colorDictamen = '#dc3545'; // Rojo
+                if(p.dictamen === 'VIABLE CON CONDICIONES') colorDictamen = '#ffc107'; // Amarillo
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="color:#888;">${p.fechaRegistro}</td>
+                        <td style="font-weight:bold; color:#002060; font-size:11px;">${p.idProyecto}</td>
+                        <td style="font-weight:bold;">${p.nombre}</td>
+                        <td>${p.fase}</td>
+                        <td>${p.municipio}</td>
+                        <td style="font-weight:bold; color:#002060;">${formatearDinero(p.presupuesto)}</td>
+                        <td><span style="background:${colorDictamen}; color:${p.dictamen==='VIABLE CON CONDICIONES'?'#000':'#fff'}; padding:4px 8px; border-radius:12px; font-weight:bold; font-size:10px;">${p.dictamen}</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ==========================================
+        // DIBUJAR GRÁFICOS (CHART.JS)
+        // ==========================================
+        dibujarGraficoBarras(bdEmpresa);
+        dibujarGraficoDona(bdEmpresa);
+    }
+
+    function dibujarGraficoBarras(datos) {
+        // Agrupar presupuesto por Municipio
+        const agrupado = {};
+        datos.forEach(p => {
+            let muni = p.municipio || "Sin Definir";
+            if (!agrupado[muni]) agrupado[muni] = 0;
+            agrupado[muni] += p.presupuesto;
+        });
+
+        const etiquetas = Object.keys(agrupado);
+        const valores = Object.values(agrupado);
+
+        const ctx = document.getElementById('graficoBarras').getContext('2d');
+        
+        // Destruir gráfico anterior si existe (para que no se sobrepongan al filtrar)
+        if (graficoBarrasObj) graficoBarrasObj.destroy();
+
+        graficoBarrasObj = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: etiquetas,
+                datasets: [{
+                    label: 'Presupuesto Estimado (COP)',
+                    data: valores,
+                    backgroundColor: '#17a2b8',
+                    borderColor: '#002060',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return formatearDinero(context.raw);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                // Abreviar números grandes (Ej: 10M, 5B)
+                                if (value >= 1e9) return '$' + (value / 1e9) + 'B';
+                                if (value >= 1e6) return '$' + (value / 1e6) + 'M';
+                                return '$' + value;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function dibujarGraficoDona(datos) {
+        // Contar la cantidad de proyectos por dictamen
+        let countViable = 0, countCondicion = 0, countNoViable = 0, countOtro = 0;
+
+        datos.forEach(p => {
+            if (p.dictamen === 'VIABLE') countViable++;
+            else if (p.dictamen === 'VIABLE CON CONDICIONES') countCondicion++;
+            else if (p.dictamen === 'NO VIABLE') countNoViable++;
+            else countOtro++;
+        });
+
+        const ctx = document.getElementById('graficoDona').getContext('2d');
+        
+        if (graficoDonaObj) graficoDonaObj.destroy();
+
+        graficoDonaObj = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Viable', 'Con Condiciones', 'No Viable', 'No Evaluado'],
+                datasets: [{
+                    data: [countViable, countCondicion, countNoViable, countOtro],
+                    backgroundColor: ['#28a745', '#ffc107', '#dc3545', '#6c757d'],
+                    borderWidth: 2,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    }
+</script>
+</body>
+</html>

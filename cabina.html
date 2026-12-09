@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cabina de Mando Organizacional</title>
+<style>
+    /* ESTILOS BASE */
+    body { margin: 0; font-family: Calibri, Arial, sans-serif; background: #eef2f5; color: #333; }
+    header.cabina-header { background: #002244; color: #fff; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #17a2b8; }
+    h1, h2, h3 { margin: 0; }
+    .layout { display: flex; min-height: calc(100vh - 75px); }
+    nav { background: #003366; width: 230px; padding: 20px; color: #fff; flex-shrink: 0; }
+    nav a { display: block; color: #fff; text-decoration: none; padding: 12px; margin-bottom: 8px; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 14px; }
+    nav a:hover, nav a.activo { background: #004b87; border-left: 4px solid #17a2b8; }
+    main { flex: 1; padding: 20px; overflow-y: auto; }
+    
+    /* MÓDULOS Y TARJETAS */
+    .modulo { display: none; }
+    .modulo.activo { display: block; }
+    .card { background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .modo-bar { background: #fff; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-left: 5px solid #002060; }
+    
+    /* BOTONES */
+    .btn { background: #002060; color: #fff; border: none; padding: 10px 15px; cursor: pointer; font-weight: bold; border-radius: 4px; transition: 0.3s; }
+    .btn:hover { opacity: 0.8; }
+    .btn-del { background: #dc3545; padding: 5px 10px; font-size: 11px; border:none; color:#fff; border-radius:3px; cursor:pointer; }
+    .tab-btn { background: #e9edf1; color: #333; border: 1px solid #ccc; padding: 10px 20px; cursor: pointer; font-weight: bold; border-radius: 5px 5px 0 0; margin-right: 5px; border-bottom:none; }
+    .tab-btn.activa { background: #002060; color: #fff; border-color: #002060; }
+    
+    /* TABLAS Y FORMULARIOS */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; margin-top:15px; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+    th { background: #002060; color: #fff; }
+    input, textarea, select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; }
+    textarea { resize: vertical; min-height: 60px; }
+</style>
+</head>
+<body>
+
+    <!-- CABECERA -->
+    <header class="cabina-header">
+        <div style="display:flex; flex-direction:column;">
+            <h2 style="margin-bottom: 5px;">Cabina de Mando Organizacional</h2>
+            <div style="font-size:13px; background:#fff; color:#002060; padding:4px 10px; border-radius:4px; font-weight:bold; display:inline-block; width:fit-content;">
+                🏢 Empresa Activa: <span id="header-empresa"></span>
+            </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:20px;">
+            <span id="info-usuario-header" style="font-size: 15px; font-weight:bold; background:#003366; padding:8px 15px; border-radius:20px;"></span>
+            <button class="btn" style="background:#dc3545; padding:8px 15px; border-radius:20px;" onclick="cerrarSesion()">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- MENÚ LATERAL -->
+        <nav id="menu-lateral">
+            <!-- El menú se inyecta por JavaScript según los permisos del usuario -->
+        </nav>
+
+        <main>
+            <!-- MÓDULO: CATÁLOGO OFICIAL -->
+            <div id="mod-catalogo" class="modulo activo">
+                <div class="modo-bar"><h3 style="margin: 0; color: #002060;">📁 Catálogo Oficial de Formatos</h3></div>
+                
+                <div id="contenedor-tarjetas-catalogo" style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <!-- Tarjeta GIP-001 (Enlace a su propio archivo HTML) -->
+                    <div style="background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #ddd; width: 300px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                        <div style="font-size: 10px; color: #888; margin-bottom: 5px;">CÓDIGO: GIP-SIG-FOR-001</div>
+                        <h3 style="color: #002060; margin: 0 0 10px 0;">Ficha Técnica de Viabilidad</h3>
+                        <p style="font-size: 12px; margin: 0; color: #555;">Versión: 2.0 | Vigencia: 2025-11-27</p>
+                        <button onclick="window.location.href='formato_gip.html'" class="btn" style="margin-top: 15px; width: 100%; background: #008080;">📝 Abrir y Diligenciar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MÓDULO: MANDO DE CONTROL CENTRAL (Solo Admin) -->
+            <div id="mod-mando" class="modulo">
+                <div class="modo-bar"><h3 style="margin: 0; color: #002060;">⚙️ Mando de Control Central</h3></div>
+
+                <div style="display:flex; border-bottom: 2px solid #002060; margin-bottom:15px;">
+                    <button class="tab-btn activa" id="btn-tab-empresas" onclick="mostrarSeccionMando('mando-empresas', this)">🏢 Parametrizar Empresas</button>
+                    <button class="tab-btn" id="btn-tab-usuarios" onclick="mostrarSeccionMando('mando-usuarios', this)">👥 Gestión de Usuarios</button>
+                </div>
+
+                <!-- Configuración de Empresas -->
+                <div id="mando-empresas" class="seccion-mando">
+                    <div class="card" style="border-top: 4px solid #002060;">
+                        <div style="background: #f4f7f9; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                            <label style="font-weight:bold; color:#002060;">Seleccionar Empresa a Configurar:</label>
+                            <select id="config-sel-empresa" onchange="cargarDatosEmpresa()" style="margin-top:5px;"></select>
+                        </div>
+                        <div id="form-config-empresa" style="display:none; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <!-- Panel de Logo -->
+                            <div style="grid-column: span 2; display: flex; gap: 15px; align-items: center; background: #fff; padding: 15px; border-radius: 4px; border: 1px solid #ccc;">
+                                <div id="vista-logo-empresa" style="width: 100px; height: 60px; border: 1px dashed #008080; display: flex; align-items: center; justify-content: center; background: #f9f9f9; color: #999; font-size: 10px; text-align: center;">Sin Logo</div>
+                                <div style="flex: 1;">
+                                    <label style="font-weight:bold; color:#002060;">Logo Corporativo Oficial</label>
+                                    <input type="file" accept="image/*" onchange="procesarLogoEmpresa(this)" style="border:none; background:transparent;">
+                                </div>
+                            </div>
+                            
+                            <div style="grid-column: span 2;"><label style="font-weight:bold;">Nombre Comercial</label><input type="text" id="conf-nombre" style="font-weight:bold;"></div>
+                            <div style="grid-column: span 2;"><label style="font-weight:bold;">Objetivo General</label><textarea id="conf-objetivo"></textarea></div>
+                            <div><label style="font-weight:bold;">Misión</label><textarea id="conf-mision" style="min-height:80px;"></textarea></div>
+                            <div><label style="font-weight:bold;">Visión</label><textarea id="conf-vision" style="min-height:80px;"></textarea></div>
+                            <div><label style="font-weight:bold;">Valores Corporativos</label><textarea id="conf-valores" placeholder="Transparencia, Innovación..."></textarea></div>
+                            <div><label style="font-weight:bold;">Propuesta de Valor</label><textarea id="conf-propuesta" placeholder="¿Qué nos diferencia?"></textarea></div>
+                            <div><label style="font-weight:bold;">Modelo de Negocio</label><textarea id="conf-modelo" placeholder="¿Cómo generamos ingresos?"></textarea></div>
+                            <div><label style="font-weight:bold;">Plan Financiero</label><textarea id="conf-financiero" placeholder="Proyecciones, fondeo..."></textarea></div>
+                            <div style="grid-column: span 2;"><label style="font-weight:bold;">Trámites Legales y Normativos</label><textarea id="conf-legales" placeholder="Cámara de Comercio, RUT DIAN..."></textarea></div>
+
+                            <div style="grid-column: span 2; margin-top: 15px;">
+                                <button class="btn" style="background:#28a745; width:100%; padding:12px; font-size:14px;" onclick="guardarDatosEmpresa()">💾 Guardar Parametrización Estratégica</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gestión de Usuarios -->
+                <div id="mando-usuarios" class="seccion-mando" style="display:none;">
+                    <div class="card" style="border-top: 4px solid #17a2b8;">
+                        <h3 style="color:#17a2b8; margin-top:0;">Crear Nuevo Usuario</h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+                            <div><label style="font-weight:bold;">Usuario (Login)</label><input type="text" id="usr-nombre" placeholder="Ej. jperez"></div>
+                            <div><label style="font-weight:bold;">Contraseña</label><input type="text" id="usr-pass" placeholder="Asigne una clave"></div>
+                            <div>
+                                <label style="font-weight:bold;">Rol en el Sistema</label>
+                                <select id="usr-rol">
+                                    <option value="Admin">Administrador (Mando y Constructor)</option>
+                                    <option value="Auditor">Auditor (Formularios ISO)</option>
+                                    <option value="Usuario">Usuario (Solo Catálogo)</option>
+                                </select>
+                            </div>
+                            <div><label style="font-weight:bold;">Acceso a Empresa(s)</label><select id="usr-empresa"></select></div>
+                            <div style="grid-column: span 2;"><button class="btn" style="background:#17a2b8; width:100%; padding:12px;" onclick="crearUsuario()">👤 Crear Usuario</button></div>
+                        </div>
+                        
+                        <h3 style="color:#002060; margin-top:30px; border-top:1px solid #eee; padding-top:20px;">Usuarios Autorizados</h3>
+                        <div style="overflow-x:auto;">
+                            <table id="tabla-usuarios">
+                                <thead><tr><th>Usuario</th><th>Clave</th><th>Rol</th><th>Empresa Asignada</th><th>Acción</th></tr></thead>
+                                <tbody id="lista-usuarios-tabla"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- SCRIPT DE NAVEGACIÓN Y CONFIGURACIÓN -->
+    <script>
+        // 1. Verificación de Sesión y Enrutamiento del Menú
+        window.onload = function() {
+            const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+            if (!sesion) {
+                alert("⛔ Acceso denegado. Inicie sesión primero.");
+                window.location.href = "index.html"; 
+                return;
+            }
+
+            document.getElementById('header-empresa').innerText = sesion.nombreEmpresa;
+            document.getElementById('info-usuario-header').innerText = `👤 ${sesion.usuario.toUpperCase()} (${sesion.rol})`;
+
+            const nav = document.getElementById('menu-lateral');
+            
+                    // Enlaces base (Todos los ven)
+        nav.innerHTML = `
+            <a onclick="navegar('mod-catalogo', this)" class="activo">📁 Catálogo Oficial</a>
+            <a href="biblioteca_iso.html">📘 Manuales ISO Aprobados</a>
+            <a href="historico_proyectos.html">📂 Histórico Proyectos (PDFs)</a>
+            <a href="dashboard_bi.html">📊 Inteligencia de Negocios (BI)</a>
+        `;
+            
+            // Auditor y Admin ven Levantamiento ISO (Abre el archivo HTML)
+            if (sesion.esAdmin || sesion.rol === 'Auditor') {
+                nav.innerHTML += `<a href="auditor_iso.html">📋 Levantamiento ISO</a>`;
+            }
+
+            // Solo Admin ve el Constructor Excel y el Mando Central
+            if (sesion.esAdmin) {
+                nav.innerHTML += `
+                    <a href="constructor.html">🛠️ Constructor Excel</a>
+                    <a onclick="navegar('mod-mando', this)">⚙️ Mando Central</a>
+                `;
+                cargarEmpresasMando();
+            }
+        };
+
+        function cerrarSesion() {
+            localStorage.removeItem('sesion_actual');
+            window.location.href = "index.html";
+        }
+
+        // 2. Navegación interna (Catálogo <-> Mando Central)
+        function navegar(idModulo, btn) {
+            document.querySelectorAll('.modulo').forEach(mod => mod.style.display = 'none');
+            document.getElementById(idModulo).style.display = 'block';
+            document.querySelectorAll('nav a').forEach(nav => nav.classList.remove('activo'));
+            btn.classList.add('activo');
+        }
+
+        // 3. Lógica del Mando Central (Empresas y Usuarios)
+        function mostrarSeccionMando(id, btn) {
+            document.querySelectorAll('.seccion-mando').forEach(s => s.style.display = 'none');
+            document.querySelectorAll('#mod-mando .tab-btn').forEach(b => { b.style.background = '#e9edf1'; b.style.color = '#333'; });
+            document.getElementById(id).style.display = 'block';
+            btn.style.background = '#002060'; btn.style.color = '#fff';
+            if(id === 'mando-usuarios') { cargarUsuariosTabla(); cargarSelectEmpresasUsuarios(); }
+        }
+
+        function cargarEmpresasMando() {
+            const empresas = JSON.parse(localStorage.getItem('empresas_gip'));
+            const sel = document.getElementById('config-sel-empresa');
+            sel.innerHTML = '<option value="">Seleccione Empresa...</option>';
+            for(let key in empresas) sel.innerHTML += `<option value="${key}">${empresas[key].nombre}</option>`;
+        }
+
+        let logoEmpresaTemp = ""; 
+        function procesarLogoEmpresa(input) {
+            if (input.files && input.files[0]) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    logoEmpresaTemp = e.target.result;
+                    document.getElementById('vista-logo-empresa').innerHTML = `<img src="${logoEmpresaTemp}" style="max-height:60px; max-width:90px; object-fit:contain;">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function cargarDatosEmpresa() {
+            const key = document.getElementById('config-sel-empresa').value;
+            const form = document.getElementById('form-config-empresa');
+            if(!key) { form.style.display = 'none'; return; }
+            
+            const empresas = JSON.parse(localStorage.getItem('empresas_gip'));
+            const emp = empresas[key];
+            
+            document.getElementById('conf-nombre').value = emp.nombre || "";
+            document.getElementById('conf-objetivo').value = emp.objetivo || "";
+            document.getElementById('conf-mision').value = emp.mision || "";
+            document.getElementById('conf-vision').value = emp.vision || "";
+            document.getElementById('conf-valores').value = emp.valores || "";
+            document.getElementById('conf-propuesta').value = emp.propuesta || "";
+            document.getElementById('conf-modelo').value = emp.modelo || "";
+            document.getElementById('conf-financiero').value = emp.financiero || "";
+            document.getElementById('conf-legales').value = emp.legales || "";
+            
+            logoEmpresaTemp = emp.logo || "";
+            if (logoEmpresaTemp) {
+                document.getElementById('vista-logo-empresa').innerHTML = `<img src="${logoEmpresaTemp}" style="max-height:60px; max-width:90px; object-fit:contain;">`;
+            } else {
+                document.getElementById('vista-logo-empresa').innerHTML = "Sin Logo";
+            }
+            form.style.display = 'grid';
+        }
+
+        function guardarDatosEmpresa() {
+            const key = document.getElementById('config-sel-empresa').value;
+            const empresas = JSON.parse(localStorage.getItem('empresas_gip'));
+            
+            empresas[key].nombre = document.getElementById('conf-nombre').value;
+            empresas[key].objetivo = document.getElementById('conf-objetivo').value;
+            empresas[key].mision = document.getElementById('conf-mision').value;
+            empresas[key].vision = document.getElementById('conf-vision').value;
+            empresas[key].valores = document.getElementById('conf-valores').value;
+            empresas[key].propuesta = document.getElementById('conf-propuesta').value;
+            empresas[key].modelo = document.getElementById('conf-modelo').value;
+            empresas[key].financiero = document.getElementById('conf-financiero').value;
+            empresas[key].legales = document.getElementById('conf-legales').value;
+            empresas[key].logo = logoEmpresaTemp; 
+            
+            localStorage.setItem('empresas_gip', JSON.stringify(empresas));
+            alert("✅ Parametrización Estratégica guardada exitosamente.");
+            
+            const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+            if(sesion.idEmpresa === key) document.getElementById('header-empresa').innerText = empresas[key].nombre;
+            
+            cargarEmpresasMando();
+            document.getElementById('config-sel-empresa').value = key;
+        }
+
+        function cargarSelectEmpresasUsuarios() {
+            const sel = document.getElementById('usr-empresa');
+            const empresas = JSON.parse(localStorage.getItem('empresas_gip'));
+            sel.innerHTML = '<option value="todas">Todas las Empresas (Global)</option>';
+            for(let key in empresas) sel.innerHTML += `<option value="${key}">${empresas[key].nombre}</option>`;
+        }
+
+        function crearUsuario() {
+            const n = document.getElementById('usr-nombre').value.trim().toLowerCase();
+            const p = document.getElementById('usr-pass').value.trim();
+            const r = document.getElementById('usr-rol').value;
+            const e = document.getElementById('usr-empresa').value;
+            
+            if(!n || !p) { alert("⚠️ Complete usuario y contraseña."); return; }
+            let usuarios = JSON.parse(localStorage.getItem('usuarios_gip') || '{}');
+            if(usuarios[n]) { alert("⚠️ El usuario ya existe."); return; }
+            
+            usuarios[n] = { pass: p, rol: r, empresa: e };
+            localStorage.setItem('usuarios_gip', JSON.stringify(usuarios));
+            alert("✅ Usuario creado.");
+            document.getElementById('usr-nombre').value = ''; document.getElementById('usr-pass').value = '';
+            cargarUsuariosTabla();
+        }
+
+        function cargarUsuariosTabla() {
+            const tbody = document.getElementById('lista-usuarios-tabla');
+            const usuarios = JSON.parse(localStorage.getItem('usuarios_gip') || '{}');
+            const empresas = JSON.parse(localStorage.getItem('empresas_gip') || '{}');
+            
+            tbody.innerHTML = '<tr><td>admin</td><td>1234</td><td>Admin Master</td><td>Todas (Global)</td><td>Fijo</td></tr>';
+            
+            for(let usr in usuarios) {
+                let u = usuarios[usr];
+                let emp = u.empresa === 'todas' ? 'Todas (Global)' : (empresas[u.empresa] ? empresas[u.empresa].nombre : u.empresa);
+                tbody.innerHTML += `<tr><td>${usr}</td><td>***</td><td>${u.rol}</td><td>${emp}</td><td><button class="btn-del" style="position:static; margin:0;" onclick="eliminarUsuario('${usr}')">Eliminar</button></td></tr>`;
+            }
+        }
+
+        function eliminarUsuario(usr) {
+            if(confirm(`¿Eliminar permanentemente al usuario ${usr}?`)) {
+                let usuarios = JSON.parse(localStorage.getItem('usuarios_gip'));
+                delete usuarios[usr];
+                localStorage.setItem('usuarios_gip', JSON.stringify(usuarios));
+                cargarUsuariosTabla();
+            }
+        }
+    // MAGIA BI: Extraer datos purificados para el Dashboard
+    function guardarDatosParaBI() {
+        const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+        if (!sesion) { alert("Error de sesión."); return; }
+        
+        // Extracción Segura
+        let nombreProy = document.getElementById('inp-nombre-proy') ? document.getElementById('inp-nombre-proy').value : "Sin Nombre";
+        let faseVal = document.getElementById('sel-fase1') ? document.getElementById('sel-fase1').value : "Desconocida";
+        let muniVal = document.getElementById('sel-muni1') ? document.getElementById('sel-muni1').value : "Desconocido";
+        let valorInput = document.getElementById('total-estimado');
+        let presupuestoPuro = valorInput ? parseInt(valorInput.value.replace(/\D/g, ''), 10) || 0 : 0;
+        
+        let dictamenSelect = document.getElementById('sel-dictamen');
+        let dictamenFinal = dictamenSelect ? dictamenSelect.value : "NO EVALUADO";
+
+        const nuevoProyectoBI = {
+            idProyecto: 'PRY-' + Date.now(),
+            empresaAsociada: sesion.idEmpresa,
+            nombre: nombreProy,
+            fase: faseVal,
+            municipio: muniVal,
+            presupuesto: presupuestoPuro,
+            dictamen: dictamenFinal,
+            fechaRegistro: new Date().toLocaleDateString()
+        };
+
+        let baseDatosBI = JSON.parse(localStorage.getItem('bd_proyectos_gip') || '[]');
+        let indexExistente = baseDatosBI.findIndex(p => p.nombre === nombreProy && p.empresaAsociada === sesion.idEmpresa);
+        
+        if(indexExistente >= 0) baseDatosBI[indexExistente] = nuevoProyectoBI; 
+        else baseDatosBI.push(nuevoProyectoBI);
+
+        localStorage.setItem('bd_proyectos_gip', JSON.stringify(baseDatosBI));
+        alert(`📊 Proyecto "${nombreProy}" guardado en la Base de Datos con éxito.\nYa está disponible para el Dashboard BI.`);
+    }
+    </script>
+</body>
+</html>

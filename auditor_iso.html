@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditor ISO - Cabina de Mando</title>
+<style>
+    body { margin:0; font-family:Calibri, Arial, sans-serif; background:#eef2f5; color:#333; }
+    .bar { background:#002244; color:#fff; padding:15px 25px; display:flex; justify-content:space-between; align-items:center; }
+    .btn { background:#17a2b8; color:#fff; border:none; padding:10px 15px; cursor:pointer; border-radius:4px; font-weight:bold; transition:0.3s; }
+    .btn:hover { opacity:0.8; transform:translateY(-1px); }
+    .container { max-width:950px; margin:20px auto; background:#fff; padding:30px; border-radius:8px; box-shadow:0 5px 15px rgba(0,0,0,0.1); border-top:5px solid #008080; }
+    
+    .seccion-envio { background:#e8f5e9; padding:20px; border-radius:8px; border-left:5px solid #28a745; margin-bottom:20px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .seccion-config { background:#f4f7f9; padding:20px; border-radius:8px; border:1px dashed #002060; margin-bottom:20px; display:grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+    
+    .grid-iso { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+    .full-width { grid-column:span 2; }
+    label { font-weight:bold; color:#002060; display:block; margin-bottom:5px; font-size:13px; }
+    input, select, textarea { width:100%; box-sizing:border-box; padding:10px; border:1px solid #ccc; border-radius:4px; font-family:inherit; }
+    textarea { min-height:70px; resize:vertical; }
+    
+    .panel-phva { background:#eef2f5; padding:20px; border-radius:8px; border-left:4px solid #17a2b8; margin-top:15px; }
+    .error-bot { border-color: #dc3545 !important; background-color: #ffebee !important; }
+    .logo-preview { max-height: 50px; margin-right: 10px; vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+    <h2 style="margin:0">📋 Módulo de Levantamiento y Auditoría ISO</h2>
+    <button class="btn" style="background:#dc3545;" onclick="window.location.href='cabina.html'">Volver a la Cabina</button>
+</div>
+
+<div class="container">
+    <p style="color:#555; margin-top:0;">Diligencie los campos exigidos por la Norma ISO 9001:2015. El algoritmo adaptará la auditoría según la naturaleza jurídica de la empresa.</p>
+
+    <!-- 1. Configuración de Empresa y Logos (Obligatorio) -->
+    <div class="seccion-config">
+        <div>
+            <label>A. Naturaleza de la Organización</label>
+            <select id="tipo-empresa" onchange="adaptarFormulario()">
+                <option value="Corporacion">Corporación / Fundación (Enfoque Social y Proyectos)</option>
+                <option value="SAS">S.A.S. / S.A.I. (Enfoque Comercial y Rentabilidad)</option>
+            </select>
+        </div>
+        <div>
+            <label>B. Logo Oficial (Se estampará en el manual)</label>
+            <input type="file" id="input-logo-iso" accept="image/*" onchange="procesarLogoISO(this)">
+            <div id="vista-logos-iso" style="margin-top:10px;"></div>
+        </div>
+    </div>
+
+    <!-- 2. Enviar requerimiento a empleados -->
+    <div class="seccion-envio">
+        <h4 style="margin:0 10px 0 0; color:#1b5e20; width:100%;">📤 Solicitar Diligenciamiento (Guía Dinámica)</h4>
+        <input type="text" id="tel-wapp" placeholder="WhatsApp (Ej. 573001234567)" style="flex:1;">
+        <button class="btn" style="background:#25D366;" onclick="enviarGuiaWapp()">📱 Enviar Link y Guía</button>
+    </div>
+
+    <div class="grid-iso">
+        <!-- Campos de Identificación -->
+        <div>
+            <label>1. Eje Estratégico <button class="btn" style="padding:2px 5px; font-size:10px; background:#002060; float:right;" onclick="crearEje()">+ Nuevo</button></label>
+            <select id="eje-iso" onchange="cargarProcesos()">
+                <option value="">Seleccione Eje...</option>
+            </select>
+        </div>
+        <div>
+            <label>2. Proceso / Área <button class="btn" style="padding:2px 5px; font-size:10px; background:#002060; float:right;" onclick="crearProceso()">+ Nuevo</button></label>
+            <select id="proceso-iso">
+                <option value="">Seleccione primero el Eje...</option>
+            </select>
+        </div>
+        <div class="full-width">
+            <label>3. Líder del Proceso (Cargo)</label>
+            <input type="text" id="lider-iso" placeholder="Ej. Director Técnico">
+        </div>
+        <div class="full-width">
+            <label>4. Objetivo del Proceso (Cláusula 4.4)</label>
+            <textarea id="obj-iso" placeholder="¿Cuál es el propósito principal de este proceso para la organización?"></textarea>
+        </div>
+        
+        <!-- Panel del Ciclo PHVA -->
+        <div class="full-width panel-phva">
+            <h4 style="margin:0 0 15px 0; color:#002060;">5. Estructura de Operación (Ciclo PHVA)</h4>
+            
+            <label>5.1 Entradas: Proveedores e Insumos</label>
+            <textarea id="ent-iso" id="lbl-ent" placeholder="¿Qué recibe para iniciar su trabajo y de quién?"></textarea>
+            <br><br>
+            
+            <label>5.2 Actividades del Proceso (Planear, Hacer, Verificar, Actuar)</label>
+            <textarea id="phva-iso" style="min-height:100px;" placeholder="Describa el paso a paso de su rutina diaria operativa..."></textarea>
+            <br><br>
+            
+            <label>5.3 Salidas: Productos y Clientes</label>
+            <textarea id="sal-iso" placeholder="¿Qué entrega al finalizar y a quién se lo envía?"></textarea>
+        </div>
+
+        <div class="full-width">
+            <label>6. Gestión de Riesgos e Indicadores KPIs (Cláusula 6.1 y 9.1)</label>
+            <textarea id="riesgos-iso" placeholder="Identifique los riesgos, controles y cómo mide el éxito (Indicador)."></textarea>
+        </div>
+    </div>
+    
+    <button class="btn" style="width:100%; margin-top:25px; padding:15px; font-size:15px; background:#002060;" onclick="ejecutarAuditoria()">⚙️ Auditar con Bot y Generar Documento</button>
+</div>
+
+<script>
+    /* =======================================================
+       1. VARIABLES GLOBALES Y LOGOS
+       ======================================================= */
+    let logoOficialBase64 = ""; // Guardará el logo en memoria para inyectarlo en el HTML
+
+    function procesarLogoISO(input) {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            logoOficialBase64 = e.target.result;
+            document.getElementById('vista-logos-iso').innerHTML = `<img src="${logoOficialBase64}" class="logo-preview"> <span style="color:green; font-weight:bold; font-size:12px;">✅ Logo Cargado</span>`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    /* =======================================================
+       2. ADAPTACIÓN DINÁMICA DE PREGUNTAS (CORPORACIÓN VS SAS)
+       ======================================================= */
+    function adaptarFormulario() {
+        const tipo = document.getElementById('tipo-empresa').value;
+        const obj = document.getElementById('obj-iso');
+        const sal = document.getElementById('sal-iso');
+        
+        if (tipo === 'Corporacion') {
+            obj.placeholder = "Enfoque Corporación: ¿Cómo aporta este proceso al impacto social, a las comunidades o al éxito de los proyectos de inversión?";
+            sal.placeholder = "Enfoque Corporación: ¿Qué resultados o informes se entregan a los donantes, Estado, comunidades o aliados estratégicos?";
+        } else {
+            obj.placeholder = "Enfoque S.A.S./S.A.I.: ¿Cómo contribuye este proceso a la rentabilidad, ventas, eficiencia operativa o satisfacción del cliente comercial?";
+            sal.placeholder = "Enfoque S.A.S./S.A.I.: ¿Qué producto o servicio finalizado se entrega al cliente comercial o a la gerencia general?";
+        }
+    }
+
+    /* =======================================================
+       3. BASE DE DATOS PARAMETRIZABLE DE EJES Y PROCESOS
+       ======================================================= */
+    const baseEjes = {
+        "Técnico": ["Infraestructura Física", "Social", "Ciencia y Tecnología", "Posconflicto"],
+        "Comunicaciones": ["Comunicaciones Internas", "Relaciones Públicas", "Prensa"],
+        "Mercadeo Social": ["Estrategia Digital", "Campañas", "Alianzas Estratégicas"],
+        "Auditoría": ["Auditoría Interna", "Control de Riesgos", "Cumplimiento Normativo"],
+        "Información": ["Soporte Técnico", "Desarrollo de Software", "Ciberseguridad"],
+        "Calidad": ["Gestión ISO 9001", "Mejora Continua", "Control Documental"],
+        "Talento Humano": ["Selección y Contratación", "Nómina", "Bienestar y SST"],
+        "Conocimiento": ["Capacitación", "Innovación", "Gestión Estratégica"]
+    };
+
+    if (!localStorage.getItem('bd_ejes_iso')) localStorage.setItem('bd_ejes_iso', JSON.stringify(baseEjes));
+
+    function cargarEjes() {
+        const bd = JSON.parse(localStorage.getItem('bd_ejes_iso'));
+        const selEje = document.getElementById('eje-iso');
+        selEje.innerHTML = '<option value="">Seleccione Eje...</option>';
+        for(let eje in bd) selEje.innerHTML += `<option value="${eje}">${eje}</option>`;
+    }
+
+    function cargarProcesos() {
+        const bd = JSON.parse(localStorage.getItem('bd_ejes_iso'));
+        const ejeSeleccionado = document.getElementById('eje-iso').value;
+        const selProc = document.getElementById('proceso-iso');
+        selProc.innerHTML = '<option value="">Seleccione el proceso...</option>';
+        if (ejeSeleccionado && bd[ejeSeleccionado]) {
+            bd[ejeSeleccionado].forEach(proc => selProc.innerHTML += `<option value="${proc}">${proc}</option>`);
+        }
+    }
+
+    function crearEje() {
+        const nuevo = prompt("Escriba el nombre del Nuevo Eje:");
+        if (nuevo) {
+            let bd = JSON.parse(localStorage.getItem('bd_ejes_iso'));
+            if(bd[nuevo]) { alert("Este Eje ya existe."); return; }
+            bd[nuevo] = []; 
+            localStorage.setItem('bd_ejes_iso', JSON.stringify(bd));
+            cargarEjes(); alert("✅ Eje Creado.");
+        }
+    }
+
+    function crearProceso() {
+        const ejeSel = document.getElementById('eje-iso').value;
+        if(!ejeSel) return alert("⚠️ Seleccione un Eje primero.");
+        const nuevoProc = prompt(`Escriba el nuevo proceso para el Eje ${ejeSel}:`);
+        if (nuevoProc) {
+            let bd = JSON.parse(localStorage.getItem('bd_ejes_iso'));
+            bd[ejeSel].push(nuevoProc);
+            localStorage.setItem('bd_ejes_iso', JSON.stringify(bd));
+            cargarProcesos(); alert("✅ Proceso añadido.");
+        }
+    }
+
+    window.onload = function() {
+        cargarEjes();
+        adaptarFormulario();
+    };
+
+    /* =======================================================
+       4. EL BOT AUDITOR ISO (INTELIGENCIA SEMÁNTICA)
+       ======================================================= */
+    const diccISO = {
+        "Técnico": ["obra", "infraestructura", "planos", "proyecto", "construcción", "diseño", "técnico", "interventoría"],
+        "Talento Humano": ["personal", "empleado", "nómina", "bienestar", "contrato", "capacitación", "desempeño"],
+        "Información": ["software", "hardware", "servidor", "red", "datos", "sistema", "ciberseguridad"],
+        "Calidad": ["norma", "iso", "auditoría", "mejora", "no conformidad", "documento", "formato"]
+    };
+
+    // Diccionario condicionado al tipo de Empresa
+    const diccTipoEmpresa = {
+        "Corporacion": ["impacto", "social", "comunidad", "proyecto", "alianza", "donante", "estado", "público"],
+        "SAS": ["comercial", "cliente", "ventas", "rentabilidad", "facturación", "servicio", "mercado", "utilidad"]
+    };
+
+    function botAlerta(idCampo, msjError) {
+        const campo = document.getElementById(idCampo);
+        campo.classList.add('error-bot'); campo.focus();
+        alert(`🤖 Bot Auditor ISO 9001:\n\n${msjError}\n\nCorrija la información en el recuadro rojo para continuar.`);
+    }
+
+    function limpiarErroresBot() {
+        document.querySelectorAll('.error-bot').forEach(c => c.classList.remove('error-bot'));
+    }
+
+    function ejecutarAuditoria() {
+        limpiarErroresBot();
+
+        const tipoEmpresa = document.getElementById("tipo-empresa").value;
+        const eje = document.getElementById("eje-iso").value;
+        const proc = document.getElementById("proceso-iso").value;
+        const lider = document.getElementById("lider-iso").value;
+        const obj = document.getElementById("obj-iso").value;
+        const ent = document.getElementById("ent-iso").value;
+        const phva = document.getElementById("phva-iso").value;
+        const sal = document.getElementById("sal-iso").value;
+        const ri = document.getElementById("riesgos-iso").value;
+
+        // Auditoría Básica
+        if(!logoOficialBase64) return alert("⚠️ Requisito de Control Documental: Debe adjuntar el Logo Oficial de la empresa.");
+        if(!eje || !proc || !lider) return alert("⚠️ Faltan datos de identificación (Eje, Proceso o Líder).");
+        if(obj.trim().split(" ").length < 5) return botAlerta("obj-iso", "El objetivo es demasiado corto. Describa detalladamente el propósito.");
+        if(phva.trim().split(" ").length < 10) return botAlerta("phva-iso", "El ciclo PHVA está incompleto. Describa cómo planifica, hace, verifica y actúa.");
+
+        // Auditoría Semántica Estricta
+        const textoRespuestas = `${obj} ${ent} ${phva} ${sal} ${ri}`.toLowerCase();
+        
+        // Validar vocabulario de Área
+        if (diccISO[eje]) {
+            const cumpleSemantica = diccISO[eje].some(palabra => textoRespuestas.includes(palabra));
+            if (!cumpleSemantica) {
+                return botAlerta("phva-iso", `Rechazo Técnico: No detecto vocabulario propio del Eje "${eje}".\nUtilice términos técnicos como: ${diccISO[eje].join(', ')}.`);
+            }
+        }
+
+        // Validar vocabulario según Tipo de Empresa (S.A.S vs Corporación)
+        const palabrasTipo = diccTipoEmpresa[tipoEmpresa];
+        const cumpleTipo = palabrasTipo.some(palabra => textoRespuestas.includes(palabra));
+        if (!cumpleTipo) {
+            const enfoque = tipoEmpresa === 'SAS' ? "Comercial/Rentabilidad" : "Social/Proyectos";
+            return botAlerta("obj-iso", `Rechazo de Enfoque: Al ser una ${tipoEmpresa}, el proceso debe evidenciar enfoque ${enfoque}.\nNo utilizó palabras clave como: ${palabrasTipo.join(', ')}.`);
+        }
+
+        guardarManualGenerado(eje, proc, lider, obj, ent, phva, sal, ri, tipoEmpresa);
+    }
+
+    /* =======================================================
+       5. GENERADOR DEL DOCUMENTO Y ENVÍO AL CATÁLOGO
+       ======================================================= */
+    function guardarManualGenerado(eje, proc, lider, obj, ent, phva, sal, ri, tipoEmpresa) {
+        
+        // Estructura HTML con el Logo Oficial incrustado en Base64 (No se borra nunca)
+        const htmlDoc = `
+            <div style="background:#fff; max-width:900px; margin:0 auto; padding:30px; font-family:Arial; font-size:12px;">
+                <table style="width:100%; border-collapse:collapse; margin-bottom:20px; border: 2px solid #002060;">
+                    <tr>
+                        <td width="25%" style="border:1px solid #002060; text-align:center; padding:10px; background:#fff;">
+                            <img src="${logoOficialBase64}" style="max-height:60px; max-width:120px; object-fit:contain;"><br>
+                            <b style="font-size:10px; color:#002060;">${tipoEmpresa === 'SAS' ? 'EMPRESA S.A.S.' : 'CORPORACIÓN'}</b>
+                        </td>
+                        <td style="border:1px solid #002060; background:#002060; color:#fff; text-align:center;">
+                            <h2 style="margin:0; font-size:16px;">MANUAL DE PROCESO ISO 9001</h2>
+                            <span style="font-size:12px;">EJE: ${eje.toUpperCase()}</span>
+                        </td>
+                        <td width="25%" style="border:1px solid #002060; background:#D9E1F2; font-weight:bold; padding:10px;">
+                            CÓDIGO: MN-${proc.substring(0,3).toUpperCase()}-01<br>VERSIÓN: 1.0<br>VIGENCIA: 2026
+                        </td>
+                    </tr>
+                </table>
+                <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+                    <tr><td style="border:1px solid #ccc; background:#002060; color:#fff; font-weight:bold; padding:8px;" width="20%">PROCESO</td><td style="border:1px solid #ccc; padding:8px; font-weight:bold; color:#C00000;" width="30%">${proc.toUpperCase()}</td><td style="border:1px solid #ccc; background:#002060; color:#fff; font-weight:bold; padding:8px;" width="20%">LÍDER RESPONSABLE</td><td style="border:1px solid #ccc; padding:8px; font-weight:bold;">${lider.toUpperCase()}</td></tr>
+                    <tr><td style="border:1px solid #ccc; background:#D9E1F2; font-weight:bold; padding:8px;">OBJETIVO</td><td colspan="3" style="border:1px solid #ccc; padding:8px; text-align:justify;">${obj.replace(/\n/g, '<br>')}</td></tr>
+                </table>
+                <table style="width:100%; border-collapse:collapse; margin-bottom:20px; text-align:left; vertical-align:top;">
+                    <tr><th style="border:1px solid #ccc; background:#002060; color:#fff; padding:8px; width:33%;">1. ENTRADAS (Insumos)</th><th style="border:1px solid #ccc; background:#002060; color:#fff; padding:8px; width:34%;">2. ACTIVIDADES (Ciclo PHVA)</th><th style="border:1px solid #000; background:#002060; color:#fff; padding:8px; width:33%;">3. SALIDAS (Productos)</th></tr>
+                    <tr><td style="border:1px solid #ccc; padding:10px;">${ent.replace(/\n/g, '<br>')}</td><td style="border:1px solid #ccc; padding:10px;">${phva.replace(/\n/g, '<br>')}</td><td style="border:1px solid #ccc; padding:10px;">${sal.replace(/\n/g, '<br>')}</td></tr>
+                </table>
+                <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+                    <tr><th style="border:1px solid #ccc; background:#D9E1F2; color:#000; padding:8px; text-align:left;">GESTIÓN DE RIESGOS Y KPIs (Norma ISO 9001 - Cláusula 6)</th></tr>
+                    <tr><td style="border:1px solid #ccc; padding:10px; text-align:justify;">${ri.replace(/\n/g, '<br>')}</td></tr>
+                </table>
+            </div>
+        `;
+
+        let idDoc = "iso-" + Date.now();
+        localStorage.setItem('mem_' + idDoc, htmlDoc);
+        
+        let cat = JSON.parse(localStorage.getItem('cat_gip') || '[]');
+        cat.push({id: idDoc, nom: `Manual ISO: ${proc}`}); 
+        localStorage.setItem('cat_gip', JSON.stringify(cat));
+
+        alert("✅ ¡AUDITORÍA SUPERADA!\n\nManual de Caracterización Oficial Generado.\nRedirigiendo al Catálogo de la Cabina...");
+        window.location.href = 'cabina.html';
+    }
+
+    /* =======================================================
+       6. COMUNICACIÓN PEDAGÓGICA DINÁMICA
+       ======================================================= */
+    function enviarGuiaWapp() {
+        const tel = document.getElementById("tel-wapp").value.replace(/\D/g,'');
+        if (!tel) return alert("⚠️ Ingrese un número de WhatsApp.");
+        
+        const eje = document.getElementById("eje-iso").value || "General";
+        const tipo = document.getElementById("tipo-empresa").value;
+        const textoEnfoque = tipo === 'SAS' ? "nuestra rentabilidad y éxito comercial" : "nuestro impacto social y comunidades";
+
+        const m = encodeURIComponent(`Hola equipo del Eje ${eje}.\nRequerimos certificar su proceso. Ingrese a la plataforma y responda el cuestionario recordando que somos una ${tipo === 'SAS' ? 'S.A.S.' : 'Corporación'} y buscamos ${textoEnfoque}.\n\nEjemplo para responder:\n- Objetivo: Lograr la meta.\n- Entradas: Recibo solicitudes.\n- PHVA: Planifico, ejecuto, reviso y mejoro.\n- Salidas: Entrego informes.\n- Riesgos: Retrasos.`);
+        
+        if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+            window.location.href = `whatsapp://send?phone=${tel}&text=${m}`;
+        } else {
+            window.open(`https://web.whatsapp.com/send?phone=${tel}&text=${m}`, '_blank');
+        }
+    }
+</script>
+</body>
+</html>
