@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditoría y Revisoría Fiscal</title>
+<style>
+    body { margin:0; font-family:Calibri, Arial, sans-serif; background:#eef2f5; color:#333; }
+    .bar { background:#002244; color:#fff; padding:15px 25px; display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #dc3545; }
+    .btn { background:#dc3545; color:#fff; border:none; padding:10px 15px; cursor:pointer; border-radius:4px; font-weight:bold; transition:0.3s; }
+    .btn:hover { opacity:0.8; }
+    .btn-verde { background:#28a745; }
+    .container { max-width:1100px; margin:20px auto; padding:20px; }
+    .card { background:#fff; padding:25px; border-radius:8px; box-shadow:0 4px 6px rgba(0,0,0,0.05); border-top:4px solid #002060; margin-bottom:25px; }
+    .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+    .full { grid-column: span 2; }
+    label { font-weight:bold; color:#002060; display:block; margin-bottom:5px; font-size:13px; }
+    input, select, textarea { width:100%; box-sizing:border-box; padding:10px; border:1px solid #ccc; border-radius:4px; font-family:inherit; }
+    table { width: 100%; border-collapse: collapse; background: #fff; margin-top: 15px; }
+    th, td { border: 1px solid #ddd; padding: 12px; text-align: left; font-size: 13px; }
+    th { background: #002060; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+    <h2 style="margin:0">🔎 Módulo de Auditoría Interna y Revisoría Fiscal</h2>
+    <button class="btn" onclick="window.location.href='cabina.html'">Volver a la Cabina</button>
+</div>
+
+<div class="container">
+    <div style="display:flex; border-bottom: 2px solid #002060; margin-bottom:20px;">
+        <button id="btn-tab-auditoria" class="btn" style="background:#002060; border-radius: 5px 0 0 0; margin:0;" onclick="cambiarTab('auditoria')">📋 Auditoría Interna (SGC)</button>
+        <button id="btn-tab-revisoria" class="btn" style="background:#e9edf1; color:#333; border-radius: 0 5px 0 0; margin:0; border: 1px solid #ccc; border-bottom: none;" onclick="cambiarTab('revisoria')">⚖️ Revisoría Fiscal</button>
+    </div>
+
+    <!-- PANEL 1: AUDITORÍA INTERNA -->
+    <div id="panel-auditoria" style="display:block;">
+        <div class="card">
+            <h3 style="margin-top:0; color:#002060;">Registro de Hallazgos y No Conformidades</h3>
+            <p style="font-size:13px; color:#555; margin-top:0;">Documente las desviaciones encontradas en los procesos para alimentar el ciclo de mejora continua.</p>
+            
+            <div class="grid-form">
+                <div>
+                    <label>Proceso Auditado</label>
+                    <select id="aud-proceso">
+                        <option value="Dirección Estratégica">Dirección Estratégica</option>
+                        <option value="Financiero y Contable">Financiero y Contable</option>
+                        <option value="Técnico y Operativo">Técnico y Operativo</option>
+                        <option value="Talento Humano">Talento Humano</option>
+                        <option value="Calidad">Calidad</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Clasificación del Hallazgo</label>
+                    <select id="aud-tipo">
+                        <option value="No Conformidad Mayor">No Conformidad Mayor</option>
+                        <option value="No Conformidad Menor">No Conformidad Menor</option>
+                        <option value="Oportunidad de Mejora">Oportunidad de Mejora (OM)</option>
+                        <option value="Observación">Observación</option>
+                    </select>
+                </div>
+                <div class="full"><label>Descripción de la Evidencia (Condición actual vs Criterio ISO)</label><textarea id="aud-desc" placeholder="Describa qué se encontró..."></textarea></div>
+                <div class="full"><label>Plan de Acción Propuesto (Corrección)</label><textarea id="aud-plan" placeholder="Acciones correctivas..."></textarea></div>
+                <div><label>Responsable del Cierre</label><input type="text" id="aud-resp" placeholder="Nombre y Cargo"></div>
+                <div><label>Fecha Límite de Verificación</label><input type="date" id="aud-fecha"></div>
+            </div>
+            <button class="btn btn-verde" style="width:100%; margin-top:15px; font-size:14px; padding:12px;" onclick="guardarHallazgo()">💾 Guardar Hallazgo en Bitácora</button>
+        </div>
+        
+        <h3 style="color:#002060;">Bitácora Histórica de Auditoría</h3>
+        <div style="overflow-x:auto;">
+            <table id="tabla-auditoria">
+                <thead><tr><th>Fecha Registro</th><th>Proceso</th><th>Clasificación</th><th>Descripción</th><th>Fecha Cierre</th><th>Estado</th></tr></thead>
+                <tbody id="cuerpo-auditoria"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PANEL 2: REVISORÍA FISCAL -->
+    <div id="panel-revisoria" style="display:none;">
+        <div class="card" style="border-top: 4px solid #dc3545;">
+            <h3 style="margin-top:0; color:#dc3545;">Dictamen del Revisor Fiscal</h3>
+            <p style="font-size:13px; color:#555; margin-top:0;">Módulo exclusivo para emitir la opinión formal sobre los estados financieros.</p>
+            
+            <div class="grid-form">
+                <div><label>Periodo Auditado</label><input type="text" id="rev-periodo" placeholder="Ej. Enero - Diciembre 2026"></div>
+                <div>
+                    <label>Tipo de Dictamen</label>
+                    <select id="rev-dictamen" style="font-weight:bold;">
+                        <option value="Limpio / Sin Salvedades" style="color:green;">Limpio / Sin Salvedades</option>
+                        <option value="Con Salvedades" style="color:orange;">Con Salvedades</option>
+                        <option value="Negativo / Adverso" style="color:red;">Negativo / Adverso</option>
+                        <option value="Abstención de Opinión" style="color:gray;">Abstención de Opinión</option>
+                    </select>
+                </div>
+                <div class="full"><label>Fundamento de la Opinión (Párrafo de Salvedades o Énfasis)</label><textarea id="rev-fundamento" style="min-height:100px;"></textarea></div>
+                <div>
+                    <label>Cumplimiento Normativo (Impuestos, Parafiscales, Libros)</label>
+                    <select id="rev-cumplimiento">
+                        <option value="Cumple a Cabalidad">Cumple a Cabalidad</option>
+                        <option value="Incumplimiento Menor">Incumplimiento Menor</option>
+                        <option value="Incumplimiento Grave">Incumplimiento Grave</option>
+                    </select>
+                </div>
+                <div><label>Adjuntar Informe Completo (PDF)</label><input type="file" id="rev-archivo" accept=".pdf"></div>
+            </div>
+            <button class="btn" style="background:#dc3545; width:100%; margin-top:15px; font-size:14px; padding:12px;" onclick="guardarDictamenFiscal()">⚖️ Emitir y Guardar Dictamen Oficial</button>
+        </div>
+
+        <h3 style="color:#dc3545;">Histórico de Dictámenes Fiscales</h3>
+        <div style="overflow-x:auto;">
+            <table id="tabla-revisoria">
+                <thead><tr style="background:#dc3545;"><th>Fecha de Emisión</th><th>Periodo Auditado</th><th>Dictamen</th><th>Cumplimiento</th><th>Informe Adjunto</th></tr></thead>
+                <tbody id="cuerpo-revisoria"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Seguridad y Pestañas
+    window.onload = function() {
+        const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
+        
+        // CORRECCIÓN: Permite el ingreso si es Admin Master, Admin o Auditor
+        if (!sesion || (sesion.rol !== 'Admin Master' && sesion.rol !== 'Admin' && sesion.rol !== 'Auditor')) {
+            alert("⛔ Área Restringida. Solo Auditores o Administradores pueden ingresar."); 
+            window.location.href = "cabina.html"; 
+            return;
+        }
+        cargarHallazgos(); 
+        cargarDictámenes();
+    };
+
+    function cambiarTab(tab) {
+        document.getElementById('panel-auditoria').style.display = 'none';
+        document.getElementById('panel-revisoria').style.display = 'none';
+        document.getElementById('btn-tab-auditoria').style.background = '#e9edf1';
+        document.getElementById('btn-tab-auditoria').style.color = '#333';
+        document.getElementById('btn-tab-revisoria').style.background = '#e9edf1';
+        document.getElementById('btn-tab-revisoria').style.color = '#333';
+
+        if (tab === 'auditoria') {
+            document.getElementById('panel-auditoria').style.display = 'block';
+            document.getElementById('btn-tab-auditoria').style.background = '#002060';
+            document.getElementById('btn-tab-auditoria').style.color = '#fff';
+        } else {
+            document.getElementById('panel-revisoria').style.display = 'block';
+            document.getElementById('btn-tab-revisoria').style.background = '#dc3545';
+            document.getElementById('btn-tab-revisoria').style.color = '#fff';
+        }
+    }
+
+    // Funciones de Auditoría (Hallazgos)
+    function guardarHallazgo() {
+        const proc = document.getElementById('aud-proceso').value;
+        const tipo = document.getElementById('aud-tipo').value;
+        const desc = document.getElementById('aud-desc').value;
+        const plan = document.getElementById('aud-plan').value;
+        const resp = document.getElementById('aud-resp').value;
+        const fecha = document.getElementById('aud-fecha').value;
+
+        if(!desc || !fecha || !resp) return alert("⚠️ Complete la descripción, responsable y fecha límite.");
+
+        let bd = JSON.parse(localStorage.getItem('auditoria_interna') || '[]');
+        bd.push({ id: Date.now(), fechaRegistro: new Date().toLocaleDateString(), proceso: proc, tipo: tipo, descripcion: desc, plan: plan, responsable: resp, fechaCierre: fecha, estado: "Abierto" });
+        localStorage.setItem('auditoria_interna', JSON.stringify(bd));
+        
+        alert("✅ Hallazgo registrado en la Bitácora.");
+        document.getElementById('aud-desc').value = ''; document.getElementById('aud-plan').value = ''; document.getElementById('aud-resp').value = ''; document.getElementById('aud-fecha').value = '';
+        cargarHallazgos();
+    }
+
+    function cargarHallazgos() {
+        const bd = JSON.parse(localStorage.getItem('auditoria_interna') || '[]');
+        const tbody = document.getElementById('cuerpo-auditoria');
+        tbody.innerHTML = '';
+        if(bd.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#777;">No hay hallazgos registrados.</td></tr>'; return; }
+
+        bd.reverse().forEach(h => {
+            let colorTipo = '#000';
+            if (h.tipo.includes('Mayor')) colorTipo = 'red';
+            if (h.tipo.includes('Menor')) colorTipo = 'orange';
+            if (h.tipo.includes('Mejora')) colorTipo = 'green';
+            tbody.innerHTML += `<tr><td>${h.fechaRegistro}</td><td><b>${h.proceso}</b></td><td style="color:${colorTipo}; font-weight:bold;">${h.tipo}</td><td style="font-size:11px;">${h.descripcion}</td><td>${h.fechaCierre}<br><span style="font-size:10px; color:#888;">Resp: ${h.responsable}</span></td><td><button class="btn" style="background:${h.estado==='Abierto'?'#ffc107':'#28a745'}; color:${h.estado==='Abierto'?'#000':'#fff'}; padding:4px 8px; font-size:11px;" onclick="cerrarHallazgo(${h.id}, this)">${h.estado}</button></td></tr>`;
+        });
+    }
+
+    function cerrarHallazgo(id, btn) {
+        if(btn.innerText === 'Cerrado') return;
+        if(confirm("¿Confirma que la Acción Correctiva fue implementada y desea Cerrar el hallazgo?")) {
+            let bd = JSON.parse(localStorage.getItem('auditoria_interna'));
+            bd.find(x => x.id === id).estado = 'Cerrado';
+            localStorage.setItem('auditoria_interna', JSON.stringify(bd));
+            btn.innerText = 'Cerrado'; btn.style.background = '#28a745'; btn.style.color = '#fff';
+        }
+    }
+
+    // Funciones de Revisoría Fiscal
+    function guardarDictamenFiscal() {
+        const per = document.getElementById('rev-periodo').value;
+        const dic = document.getElementById('rev-dictamen').value;
+        const fun = document.getElementById('rev-fundamento').value;
+        const cum = document.getElementById('rev-cumplimiento').value;
+        const arc = document.getElementById('rev-archivo');
+
+        if(!per || !fun || arc.files.length === 0) return alert("⚠️ Complete el periodo, fundamento y adjunte el informe PDF.");
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            let bd = JSON.parse(localStorage.getItem('revisoria_fiscal') || '[]');
+            bd.push({ id: Date.now(), fechaEmision: new Date().toLocaleDateString(), periodo: per, dictamen: dic, cumplimiento: cum, fundamento: fun, nombreArchivo: arc.files[0].name, archivo: e.target.result });
+            localStorage.setItem('revisoria_fiscal', JSON.stringify(bd));
+            
+            alert("⚖️ Dictamen Fiscal Emitido Oficialmente.");
+            document.getElementById('rev-periodo').value = ''; document.getElementById('rev-fundamento').value = ''; document.getElementById('rev-archivo').value = '';
+            cargarDictámenes();
+        };
+        reader.readAsDataURL(arc.files[0]);
+    }
+
+    function cargarDictámenes() {
+        const bd = JSON.parse(localStorage.getItem('revisoria_fiscal') || '[]');
+        const tbody = document.getElementById('cuerpo-revisoria');
+        tbody.innerHTML = '';
+        if(bd.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#777;">No hay dictámenes emitidos.</td></tr>'; return; }
+
+        bd.reverse().forEach(d => {
+            let color = 'gray';
+            if(d.dictamen.includes('Limpio')) color = 'green';
+            if(d.dictamen.includes('Salvedades')) color = 'orange';
+            if(d.dictamen.includes('Negativo')) color = 'red';
+            tbody.innerHTML += `<tr><td>${d.fechaEmision}</td><td><b>${d.periodo}</b></td><td style="color:${color}; font-weight:bold;">${d.dictamen}</td><td>${d.cumplimiento}</td><td><a href="${d.archivo}" download="${d.nombreArchivo}" class="btn" style="text-decoration:none; font-size:11px; padding:5px 10px; background:#dc3545;">⬇️ Informe PDF</a></td></tr>`;
+        });
+    }
+</script>
+</body>
+</html>
