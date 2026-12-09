@@ -164,30 +164,46 @@
             document.getElementById('header-empresa').innerText = sesion.nombreEmpresa;
             document.getElementById('info-usuario-header').innerText = `👤 ${sesion.usuario.toUpperCase()} (${sesion.rol})`;
 
-            const nav = document.getElementById('menu-lateral');
-            
-                    // Enlaces base (Todos los ven)
+                    // ==========================================
+        // CONSTRUCCIÓN DEL MENÚ LATERAL SEGÚN ROL
+        // ==========================================
+        const nav = document.getElementById('menu-lateral');
+        
+        // 1. Opciones Base (Para todos los roles)
         nav.innerHTML = `
             <a onclick="navegar('mod-catalogo', this)" class="activo">📁 Catálogo Oficial</a>
+            <a onclick="abrirFormatoGIP()" id="nav-gip" style="display:none; padding-left:25px; font-size:11px; background:#002244;">↳ Diligenciar GIP-001</a>
+            <a onclick="abrirFormatoDinamico()" id="nav-dinamico" style="display:none; padding-left:25px; font-size:11px; background:#002244;">↳ Nuevo Formato</a>
+            
             <a href="biblioteca_iso.html">📘 Manuales ISO Aprobados</a>
             <a href="historico_proyectos.html">📂 Histórico Proyectos (PDFs)</a>
             <a href="dashboard_bi.html">📊 Inteligencia de Negocios (BI)</a>
         `;
-            
-            // Auditor y Admin ven Levantamiento ISO (Abre el archivo HTML)
-            if (sesion.esAdmin || sesion.rol === 'Auditor') {
-                nav.innerHTML += `<a href="auditor_iso.html">📋 Levantamiento ISO</a>`;
-            }
+        
+        // 2. Opciones de Auditor y Admin
+        if (sesion.esAdmin || sesion.rol === 'Auditor') {
+            nav.innerHTML += `
+                <a href="auditor_iso.html">📋 Levantamiento ISO</a>
+                <a href="auditoria_interna.html">🔎 Auditoría y Revisoría</a>
+            `;
+        }
 
-            // Solo Admin ve el Constructor Excel y el Mando Central
-            if (sesion.esAdmin) {
-                nav.innerHTML += `
-                    <a href="constructor.html">🛠️ Constructor Excel</a>
-                    <a onclick="navegar('mod-mando', this)">⚙️ Mando Central</a>
-                `;
-                cargarEmpresasMando();
-            }
-        };
+        // 3. Opciones Exclusivas de Administrador
+        if (sesion.esAdmin) {
+            nav.innerHTML += `
+                <a href="constructor.html">🛠️ Constructor Excel</a>
+                <a onclick="navegar('mod-mando', this)">⚙️ Mando Central</a>
+            `;
+            // Asegurar que el selector de configuración se cargue
+            if (typeof cargarEmpresasMando === "function") cargarEmpresasMando();
+            document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'inline-block');
+        } else {
+            document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+        }
+        
+        // Forzar vista inicial al Catálogo
+        navegar('mod-catalogo', nav.children[0]);
+    };
 
         function cerrarSesion() {
             localStorage.removeItem('sesion_actual');
@@ -289,80 +305,170 @@
             for(let key in empresas) sel.innerHTML += `<option value="${key}">${empresas[key].nombre}</option>`;
         }
 
-        function crearUsuario() {
-            const n = document.getElementById('usr-nombre').value.trim().toLowerCase();
-            const p = document.getElementById('usr-pass').value.trim();
-            const r = document.getElementById('usr-rol').value;
-            const e = document.getElementById('usr-empresa').value;
-            
-            if(!n || !p) { alert("⚠️ Complete usuario y contraseña."); return; }
-            let usuarios = JSON.parse(localStorage.getItem('usuarios_gip') || '{}');
-            if(usuarios[n]) { alert("⚠️ El usuario ya existe."); return; }
-            
-            usuarios[n] = { pass: p, rol: r, empresa: e };
+            function crearUsuario() {
+        const n = document.getElementById('usr-nombre').value.trim().toLowerCase();
+        const p = document.getElementById('usr-pass').value.trim();
+        const r = document.getElementById('usr-rol').value;
+        const e = document.getElementById('usr-empresa').value;
+        
+        if(!n || !p) { alert("⚠️ Complete usuario y contraseña."); return; }
+        let usuarios = JSON.parse(localStorage.getItem('usuarios_gip') || '{}');
+        if(usuarios[n]) { alert("⚠️ El usuario ya existe."); return; }
+        
+        usuarios[n] = { pass: p, rol: r, empresa: e };
+        localStorage.setItem('usuarios_gip', JSON.stringify(usuarios));
+        alert("✅ Usuario creado exitosamente.");
+        document.getElementById('usr-nombre').value = ''; document.getElementById('usr-pass').value = '';
+        cargarUsuariosTabla();
+    }
+
+    function cargarUsuariosTabla() {
+        const tbody = document.getElementById('lista-usuarios-tabla');
+        if(!tbody) return;
+        const usuarios = JSON.parse(localStorage.getItem('usuarios_gip') || '{}');
+        const empresas = JSON.parse(localStorage.getItem('empresas_gip') || '{}');
+        
+        tbody.innerHTML = '<tr><td>admin</td><td>1234</td><td>Admin Master</td><td>Todas (Global)</td><td>Fijo</td></tr>';
+        
+        for(let usr in usuarios) {
+            let u = usuarios[usr];
+            let emp = u.empresa === 'todas' ? 'Todas (Global)' : (empresas[u.empresa] ? empresas[u.empresa].nombre : u.empresa);
+            tbody.innerHTML += `<tr><td>${usr}</td><td>***</td><td>${u.rol}</td><td>${emp}</td><td><button class="btn-del" style="position:static; margin:0;" onclick="eliminarUsuario('${usr}')">Eliminar</button></td></tr>`;
+        }
+    }
+
+    function eliminarUsuario(usr) {
+        if(confirm(`¿Eliminar permanentemente al usuario ${usr}?`)) {
+            let usuarios = JSON.parse(localStorage.getItem('usuarios_gip'));
+            delete usuarios[usr];
             localStorage.setItem('usuarios_gip', JSON.stringify(usuarios));
-            alert("✅ Usuario creado.");
-            document.getElementById('usr-nombre').value = ''; document.getElementById('usr-pass').value = '';
             cargarUsuariosTabla();
         }
+    }
 
-        function cargarUsuariosTabla() {
-            const tbody = document.getElementById('lista-usuarios-tabla');
-            const usuarios = JSON.parse(localStorage.getItem('usuarios_gip') || '{}');
-            const empresas = JSON.parse(localStorage.getItem('empresas_gip') || '{}');
-            
-            tbody.innerHTML = '<tr><td>admin</td><td>1234</td><td>Admin Master</td><td>Todas (Global)</td><td>Fijo</td></tr>';
-            
-            for(let usr in usuarios) {
-                let u = usuarios[usr];
-                let emp = u.empresa === 'todas' ? 'Todas (Global)' : (empresas[u.empresa] ? empresas[u.empresa].nombre : u.empresa);
-                tbody.innerHTML += `<tr><td>${usr}</td><td>***</td><td>${u.rol}</td><td>${emp}</td><td><button class="btn-del" style="position:static; margin:0;" onclick="eliminarUsuario('${usr}')">Eliminar</button></td></tr>`;
-            }
+    /* ==========================================================
+       6. CONSTRUCTOR EXCEL (SHEETJS) - CLICS INFALIBLES
+       ========================================================== */
+    let excelData = {}; 
+    let celdaSelCons = null;
+    let contadorNuevos = 0;
+    
+    const contExc = document.getElementById('contenido-excel');
+    if(contExc) {
+        contExc.addEventListener('click', function(event) {
+            if (event.target.tagName === 'SELECT' || event.target.tagName === 'INPUT') return;
+            let tdTarget = event.target.closest('td, th');
+            if (!tdTarget || !tdTarget.closest('.excel-table')) return; 
+            if (celdaSelCons) { celdaSelCons.style.backgroundColor = ''; celdaSelCons.style.outline = ''; }
+            celdaSelCons = tdTarget; celdaSelCons.style.backgroundColor = '#bbdefb'; celdaSelCons.style.outline = '2px solid #2196f3'; 
+        });
+
+        contExc.addEventListener('dblclick', function(event) {
+            let tdTarget = event.target.closest('td, th');
+            if (!tdTarget || !tdTarget.closest('.excel-table') || tdTarget.querySelector('select, input, textarea, canvas')) return;
+            let nuevo = prompt("✏️ Editar texto:", tdTarget.innerText.trim()); 
+            if(nuevo !== null) { tdTarget.innerHTML = nuevo; if(nuevo === nuevo.toUpperCase() && nuevo.length > 3) tdTarget.className = 'th-sub'; }
+        });
+    }
+
+    const inpExcel = document.getElementById('inputExcel');
+    if(inpExcel) {
+        inpExcel.addEventListener('change', function(e) {
+            let file = e.target.files[0]; if(!file) return;
+            let reader = new FileReader();
+            reader.onload = function(e) {
+                let data = new Uint8Array(e.target.result);
+                let workbook = XLSX.read(data, {type: 'array'});
+                excelData = {}; let tabsHtml = '';
+                
+                workbook.SheetNames.forEach((sheetName, index) => {
+                    let htmlTable = XLSX.utils.sheet_to_html(workbook.Sheets[sheetName], { id: `tabla-${index}` });
+                    let tempDiv = document.createElement('div'); tempDiv.innerHTML = htmlTable;
+                    let tabla = tempDiv.querySelector('table');
+                    
+                    if(tabla) {
+                        tabla.className = 'excel-table';
+                        tabla.querySelectorAll('td, th').forEach(c => { c.removeAttribute('id'); c.removeAttribute('style'); c.innerHTML = c.innerText.trim(); c.style.cursor = "pointer"; });
+                        excelData[sheetName] = tempDiv.innerHTML;
+                        let claseActiva = index === 0 ? 'background:#002060; color:#fff;' : 'background:#e9edf1; color:#333;';
+                        tabsHtml += `<button class="tab-btn" style="margin:2px; cursor:pointer; ${claseActiva}" onclick="mostrarHojaExcel('${sheetName}', this)">${sheetName}</button>`;
+                    }
+                });
+                
+                document.getElementById('tabs-excel').innerHTML = tabsHtml; document.getElementById('barra-constructor').style.display = 'flex';
+                if(workbook.SheetNames.length > 0) mostrarHojaExcel(workbook.SheetNames[0], document.querySelector('#tabs-excel .tab-btn'));
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    function mostrarHojaExcel(sheetName, btnElement) {
+        document.getElementById('contenido-excel').innerHTML = excelData[sheetName];
+        if (btnElement) {
+            document.querySelectorAll('#tabs-excel .tab-btn').forEach(b => { b.style.background = '#e9edf1'; b.style.color = '#333'; });
+            btnElement.style.background = '#002060'; btnElement.style.color = '#fff';
         }
+        celdaSelCons = null; 
+    }
 
-        function eliminarUsuario(usr) {
-            if(confirm(`¿Eliminar permanentemente al usuario ${usr}?`)) {
-                let usuarios = JSON.parse(localStorage.getItem('usuarios_gip'));
-                delete usuarios[usr];
-                localStorage.setItem('usuarios_gip', JSON.stringify(usuarios));
-                cargarUsuariosTabla();
-            }
+    function convertirCeldaEnListaConstructor() {
+        if (!celdaSelCons) { alert("⚠️ PRIMERO haz un clic en una celda para seleccionarla (azul)."); return; }
+        let opciones = prompt("⚙️ Opciones separadas por coma (,):");
+        if (opciones !== null && opciones.trim() !== "") {
+            let arr = opciones.split(',').map(i => i.trim()).filter(i => i !== "");
+            let sel = `<select style="width:100%; border:none; background:transparent; font-weight:bold; color:#000; cursor:pointer;"><option value="">Seleccione...</option>`;
+            arr.forEach(o => sel += `<option value="${o}">${o}</option>`); sel += `</select>`;
+            celdaSelCons.innerHTML = sel; celdaSelCons.style.backgroundColor = '#fafafa'; celdaSelCons.style.outline = ''; celdaSelCons.classList.add('val'); celdaSelCons = null; 
         }
-    // MAGIA BI: Extraer datos purificados para el Dashboard
-    function guardarDatosParaBI() {
-        const sesion = JSON.parse(localStorage.getItem('sesion_actual'));
-        if (!sesion) { alert("Error de sesión."); return; }
-        
-        // Extracción Segura
-        let nombreProy = document.getElementById('inp-nombre-proy') ? document.getElementById('inp-nombre-proy').value : "Sin Nombre";
-        let faseVal = document.getElementById('sel-fase1') ? document.getElementById('sel-fase1').value : "Desconocida";
-        let muniVal = document.getElementById('sel-muni1') ? document.getElementById('sel-muni1').value : "Desconocido";
-        let valorInput = document.getElementById('total-estimado');
-        let presupuestoPuro = valorInput ? parseInt(valorInput.value.replace(/\D/g, ''), 10) || 0 : 0;
-        
-        let dictamenSelect = document.getElementById('sel-dictamen');
-        let dictamenFinal = dictamenSelect ? dictamenSelect.value : "NO EVALUADO";
+    }
 
-        const nuevoProyectoBI = {
-            idProyecto: 'PRY-' + Date.now(),
-            empresaAsociada: sesion.idEmpresa,
-            nombre: nombreProy,
-            fase: faseVal,
-            municipio: muniVal,
-            presupuesto: presupuestoPuro,
-            dictamen: dictamenFinal,
-            fechaRegistro: new Date().toLocaleDateString()
-        };
+    function insertarEncabezadoConstructor() {
+        const tabla = contExc.querySelector('table');
+        if (!tabla || contExc.querySelector('#encabezado-constructor')) return;
+        const div = document.createElement('div'); div.id = "encabezado-constructor";
+        div.innerHTML = `<table style="width:100%; border-collapse:collapse; margin-bottom:15px; font-family:Arial; font-size:12px;"><tr><td class="text-center" width="33%" style="background:#fff; padding:10px;"><div id="logos-nuevo" class="contenedor-logos"></div><input type="file" class="upload-btn" multiple accept="image/*" onchange="cargarLogos(this, 'logos-nuevo')" style="font-size:10px; margin-top:5px;"><div style="font-size:10px; margin-top:5px;"><b>VICEPRESIDENCIA:</b> Proyectos<br><b>SISTEMA:</b> SIG</div></td><td class="text-center" style="background:#002060; color:#fff;"><h2 style="margin:0; font-size:16px;">NUEVO FORMATO CORPORATIVO</h2></td><td style="background:#D9E1F2; font-weight:bold; padding-left:15px; width:25%;">CÓDIGO: N-01<br>VERSIÓN: 1.0</td></tr></table>`;
+        contExc.insertBefore(div, tabla);
+    }
 
-        let baseDatosBI = JSON.parse(localStorage.getItem('bd_proyectos_gip') || '[]');
-        let indexExistente = baseDatosBI.findIndex(p => p.nombre === nombreProy && p.empresaAsociada === sesion.idEmpresa);
-        
-        if(indexExistente >= 0) baseDatosBI[indexExistente] = nuevoProyectoBI; 
-        else baseDatosBI.push(nuevoProyectoBI);
+    function agregarFirmaConstructor() {
+        if (!celdaSelCons) { alert("⚠️ Haz un clic en una celda vacía."); return; }
+        const idUnico = 'cvs-nueva-' + Date.now();
+        celdaSelCons.innerHTML = `<div style="text-align:center; padding:10px; background:#fff;"><input type="file" class="upload-btn" accept="image/*" onchange="procesarFirma(this, '${idUnico}')"><canvas id="${idUnico}" class="firma-canvas"></canvas><div style="font-size:10px; color:#555; margin-bottom: 8px;">Firma</div><div style="text-align:left; border-top:1px dashed #ccc; padding-top:5px;"><b>Nombre:</b> <input type="text" style="width:70%; border:none; border-bottom:1px dashed #ccc;"></div><div style="text-align:left; margin-top:5px;"><b>Cargo:</b> <input type="text" style="width:70%; border:none; border-bottom:1px dashed #ccc;"></div></div>`;
+        celdaSelCons.style.verticalAlign = "bottom"; celdaSelCons.style.backgroundColor = ''; celdaSelCons.style.outline = ''; celdaSelCons = null;
+    }
 
-        localStorage.setItem('bd_proyectos_gip', JSON.stringify(baseDatosBI));
-        alert(`📊 Proyecto "${nombreProy}" guardado en la Base de Datos con éxito.\nYa está disponible para el Dashboard BI.`);
+    function guardarYEnviarAlCatalogo() {
+        if (!contExc.querySelector('table')) { alert("Sube un Excel primero."); return; }
+        let cNuevos = document.querySelectorAll('#contenedor-tarjetas-catalogo > div').length;
+        const idForm = "formato-dinamico-" + cNuevos;
+        const nombreF = prompt("📁 Asigna un Nombre al Formato para el Catálogo:", "Nuevo Formato " + cNuevos);
+        if (!nombreF) return; 
+
+        if(celdaSelCons) { celdaSelCons.style.backgroundColor=''; celdaSelCons.style.outline=''; celdaSelCons=null; }
+        const htmlClonado = contExc.innerHTML;
+
+        const tarjeta = document.createElement('div');
+        tarjeta.style = "background: #fff; padding: 20px; border-radius: 8px; border: 1px solid #ddd; width: 300px; cursor: pointer; transition: 0.3s;";
+        tarjeta.onmouseover = function() { this.style.borderColor='#17a2b8'; }; tarjeta.onmouseout = function() { this.style.borderColor='#ddd'; };
+        tarjeta.innerHTML = `<div style="font-size: 10px; color: #888; margin-bottom: 5px;">CÓDIGO: N-01 (Generado)</div><h3 style="color: #002060; margin: 0 0 10px 0;">${nombreF}</h3><p style="font-size: 12px; margin: 0; color: #555;">Estado: Aprobado | Vigencia: 2026</p><button class="btn" style="margin-top: 15px; width: 100%; background: #17a2b8;" onclick="cargarYAbrirNuevoFormato('${idForm}', '${nombreF}')">📝 Abrir y Diligenciar</button>`;
+        document.getElementById('contenedor-tarjetas-catalogo').appendChild(tarjeta);
+        window[`memoria_${idForm}`] = htmlClonado;
+
+        document.getElementById('inputExcel').value = ""; document.getElementById('tabs-excel').innerHTML = "";
+        contExc.innerHTML = '<p style="text-align:center; color:#777; margin-top:40px;">Formato aprobado. Sube un nuevo Excel.</p>';
+        document.getElementById('barra-constructor').style.display = 'none';
+
+        alert("✅ Formato Aprobado y enviado al Catálogo."); navegar('mod-catalogo', document.querySelector('nav a'));
+    }
+
+    function cargarYAbrirNuevoFormato(id, nombre) {
+        document.getElementById('titulo-dinamico').innerText = nombre;
+        document.getElementById('doc-impresion-dinamico').innerHTML = window[`memoria_${id}`];
+        document.getElementById('nav-dinamico').style.display = 'block';
+        document.getElementById('doc-impresion-dinamico').classList.remove('modo-bloqueado');
+        navegar('mod-visor-dinamico', document.getElementById('nav-dinamico'));
     }
     </script>
 </body>
 </html>
+
